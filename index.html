@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Artistic gymnastics in Pretoria East, founded by Youth Olympian Lisa Conradie. Opening 2027. Join the waitlist.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://prestigegymnastics.co.za/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Prestige Gymnastics">
+<meta property="og:description" content="Artistic gymnastics in Pretoria East, founded by Youth Olympian Lisa Conradie. Opening 2027. Join the waitlist.">
+<meta property="og:url" content="https://prestigegymnastics.co.za/">
+<meta property="og:image" content="https://prestigegymnastics.co.za/hall-wide.webp">
+<meta name="theme-color" content="#F4F4F1">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>Prestige Gymnastics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Jost:wght@300;400;500&family=Pinyon+Script&display=swap">
+<script>document.documentElement.classList.add('js');
+(function(){ var d = document.documentElement, seen = false;
+  try { seen = sessionStorage.getItem('pg-loader') === '1'; } catch (e) {}
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || (seen && location.hash !== '#loader')) return;
+  d.classList.add('has-loader');
+})();</script>
+<style>
+/* Layout: full-bleed paper panels with pale metal tints. Sticky hero curtain, asymmetric founder split,
+   four alternating apparatus rows (competition order), four stepped level panels, black close, quiet footer.
+   Colour: monochrome by brief. Ink on paper; the waitlist close is the one ink panel. No accent hue beyond the three medal inks. The didone italic is the emphasis. */
+:root{
+  --mist:#D9D5D0; /* loading screen: a flat tone close to the hero's average (the hall under its veil measures #CDC8C3), lifted a little */
+  --paper:#F4F4F1; --ink:#141413; --ink-soft:#5F5F5A; --rule-light:rgba(20,20,19,.18);
+  --night:#0B0B0C; --chalk:#ECECE8; --chalk-soft:#A6A6A1; --rule-dark:rgba(236,236,232,.2);
+  --display:"Bodoni Moda","Didot","Bodoni 72",Georgia,serif;
+  --text:"Jost","Futura","Avenir Next",system-ui,sans-serif;
+  --ease:cubic-bezier(.23,1,.32,1);
+  --gutter:clamp(16px,5vw,72px);
+  --section:clamp(4.5rem,10vw,9rem);
+  --bg:var(--paper); --fg:var(--ink); --fg-soft:var(--ink-soft); --rule:var(--rule-light);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--text);font-weight:400;font-size:1rem;line-height:1.6;overflow-x:clip}
+img{max-width:100%;display:block}
+a{color:inherit}
+::selection{background:var(--fg);color:var(--bg)}
+:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+h1,h2,h3{margin:0;font-family:var(--display);font-weight:400;line-height:1;text-wrap:balance}
+p{margin:0;text-wrap:pretty}
+.light{--bg:var(--paper);--fg:var(--ink);--fg-soft:var(--ink-soft);--rule:var(--rule-light);background:var(--bg);color:var(--fg);color-scheme:light}
+.dark{--bg:var(--night);--fg:var(--chalk);--fg-soft:var(--chalk-soft);--rule:var(--rule-dark);background:var(--bg);color:var(--fg);color-scheme:dark}
+.dark ::selection{background:var(--chalk);color:var(--night)}
+.wrap{padding-inline:var(--gutter)}
+.label{font:500 .72rem/1.4 var(--text);letter-spacing:.16em;text-transform:uppercase}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.9em 1.8em;border:1px solid transparent;border-radius:2px;background:var(--fg);color:var(--bg);font:500 .78rem/1 var(--text);letter-spacing:.16em;text-transform:uppercase;text-decoration:none;cursor:pointer;white-space:nowrap;transition:transform .14s var(--ease),opacity .14s var(--ease)}
+@media (hover:hover) and (pointer:fine){.btn:hover{transform:translateY(-1px);opacity:.92}}
+.btn:active{transform:translateY(1px) scale(.98)}
+.btn:disabled{opacity:.5;cursor:default}
+
+/* nav: one colour, inverted by whatever panel sits under it */
+.nav{position:fixed;inset:0 0 auto 0;z-index:20;display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:calc(env(safe-area-inset-top,0px) + 20px) var(--gutter) 16px;color:#fff;mix-blend-mode:difference;pointer-events:none}
+.nav a{pointer-events:auto;text-decoration:none}
+.nav.is-solid{mix-blend-mode:normal;color:var(--ink);align-items:center;padding-bottom:18px;background:rgba(244,244,241,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 1px 0 var(--rule-light);pointer-events:auto}
+.nav__mark{font-family:var(--display);font-size:1.1rem;letter-spacing:.24em;text-transform:uppercase}
+.nav__cta{font:500 .7rem/1 var(--text);letter-spacing:.16em;text-transform:uppercase;border-bottom:1px solid currentColor;padding-bottom:.4em}
+
+/* hero: sticky curtain. Planes back to front: morning-light wash, the daylit hall under a paper veil, wordmark, line and button. Static: the loading screen is the entrance. The mark is drawn on canvas, so it is sharp at any size */
+.hero{position:sticky;top:0;z-index:0;min-height:100svh;display:grid;place-items:center;background:var(--paper);color:var(--ink);color-scheme:light;overflow:hidden;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;z-index:0;background:
+  radial-gradient(62% 72% at 74% -4%, rgba(255,255,255,.98), rgba(255,255,255,0) 72%),
+  radial-gradient(40% 30% at 20% 100%, rgba(20,20,19,.045), rgba(20,20,19,0) 70%),
+  linear-gradient(165deg,#FBFBF9 0%,#F4F4F1 46%,#E8E8E4 100%)}
+.hero__gym{position:absolute;inset:0;z-index:0;overflow:hidden}
+.hero__gym::after{content:"";position:absolute;inset:0;background:
+  radial-gradient(58% 42% at 50% 46%, rgba(244,244,241,.62), rgba(244,244,241,0) 100%),
+  linear-gradient(to bottom, rgba(244,244,241,.58) 0%, rgba(244,244,241,.34) 50%, rgba(244,244,241,.10) 100%)}
+.hero__gym img{width:100%;height:100%;object-fit:cover;object-position:50% 58%;display:block;will-change:transform}
+@media (max-width:860px){.hero__gym img{object-position:50% 50%}}
+.hero__inner{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;gap:clamp(1.4rem,3vw,2.4rem);padding:calc(env(safe-area-inset-top,0px) + 5.5rem) var(--gutter) 7rem;width:100%}
+.hero__mark{position:relative;width:min(100%,640px);aspect-ratio:840/340;margin:0}
+.hero__mark-fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.hero__mark.is-canvas .hero__mark-fallback{display:none}
+.hero__mark-canvas{position:absolute;left:-25%;top:-60%;width:150%;height:220%;pointer-events:none}
+.hero__line{font-weight:300;font-size:clamp(1rem,1.6vw,1.2rem);letter-spacing:.04em;color:var(--ink-soft);max-width:34ch}
+
+/* everything after the hero rides over it */
+.founder,.rotation,.levels,.waitlist,.foot{position:relative;z-index:1}
+
+/* founder: one centred column, the way the reference studio introduces itself. Statement, then the three Buenos Aires frames,
+   then the record as three numbered columns, then the 2018 medals as a quiet row */
+.founder{padding-block:var(--section)}
+.founder__intro{max-width:46rem;margin-inline:auto;text-align:center;display:grid;gap:1.7rem;justify-items:center}
+.founder__eyebrow,.honours > .label{color:var(--fg-soft);letter-spacing:.32em}
+.founder__title{font-size:clamp(2.4rem,5vw,4.4rem);letter-spacing:-.01em;line-height:1.05;font-variation-settings:"opsz" 96}
+.founder__title .rl{display:block}
+.founder__lede{font-weight:300;font-size:clamp(1.1rem,1.6vw,1.32rem);line-height:1.75;max-width:38em}
+.founder__lede em{font-family:var(--display);font-style:italic;font-size:1.1em;letter-spacing:.005em}
+.founder__photos{margin:clamp(3rem,7vw,6rem) auto 0;max-width:60rem}
+.strip{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(.5rem,1.2vw,1rem)}
+.strip li{aspect-ratio:4/5;overflow:hidden;background:var(--rule)}
+.strip img{width:100%;height:100%;object-fit:cover;display:block}
+.strip__cap{margin-top:1.1rem;text-align:center;color:var(--fg-soft)}
+.record{list-style:none;margin:clamp(3.5rem,8vw,7rem) auto 0;padding:0;max-width:72rem;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.5rem clamp(1.5rem,4vw,3.5rem)}
+.record > li{display:grid;gap:.5rem;align-content:start;border-top:1px solid var(--rule);padding-top:1.4rem}
+.record__year{font-family:var(--display);font-size:clamp(2.6rem,4.5vw,3.6rem);line-height:1;opacity:.24;font-variant-numeric:tabular-nums;margin-bottom:.5rem}
+.record__event{font-family:var(--display);font-size:clamp(1.25rem,1.8vw,1.5rem);line-height:1.2}
+.record__result{color:var(--fg-soft);max-width:34ch}
+.honours{margin:clamp(3rem,6vw,5rem) auto 0;text-align:center;display:grid;gap:1.6rem;justify-items:center}
+.medals{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:1.4rem clamp(1.8rem,5vw,4rem)}
+.medals li{display:grid;gap:.3rem;justify-items:center}
+.medals span{font:500 .66rem/1.3 var(--text);letter-spacing:.16em;text-transform:uppercase;color:var(--fg-soft)}
+.medals strong{font-family:var(--display);font-weight:400;font-style:italic;font-size:1.5rem;line-height:1.1;color:var(--fg)}
+@media (max-width:860px){.record{grid-template-columns:minmax(0,1fr);gap:2rem}}
+
+/* the four apparatus, in competition order: a centred introduction like the founder's, then four rows that alternate clip and text.
+   Plain vertical scrolling, no pinning */
+.rotation{padding-block:var(--section)}
+.rotation__lead{max-width:46rem;margin-inline:auto;padding-inline:var(--gutter);box-sizing:content-box;text-align:center;display:grid;gap:1.7rem;justify-items:center}
+.rotation__eyebrow{color:var(--fg-soft);letter-spacing:.32em}
+.rotation__title{font-size:clamp(2.4rem,5vw,4.4rem);letter-spacing:-.01em;line-height:1.05;font-variation-settings:"opsz" 96}
+.rotation__title .rl{display:block}
+.lede{font-weight:300;font-size:clamp(1.1rem,1.6vw,1.32rem);line-height:1.75;max-width:38em}
+.track{list-style:none;margin:clamp(3.5rem,8vw,7rem) auto 0;padding:0 var(--gutter);max-width:78rem;box-sizing:content-box;display:grid;gap:clamp(4rem,9vw,8rem)}
+.rot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:2rem clamp(2rem,6vw,6rem);align-items:center}
+.rot:nth-child(even){grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.rot:nth-child(even) .rot__body{order:2}
+.rot__body{display:grid;gap:1rem;max-width:26rem}
+.rot__n{font-family:var(--display);font-size:clamp(2.6rem,4.5vw,3.6rem);line-height:1;opacity:.24;font-variant-numeric:tabular-nums}
+.rot__word{font-size:clamp(2.6rem,5vw,4.4rem);line-height:1;letter-spacing:-.015em;font-variation-settings:"opsz" 96}
+.rot__desc{font-size:clamp(1rem,1.25vw,1.15rem);line-height:1.65}
+.rot__slot{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden}
+.rot__slot img,.rot__slot video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:var(--night)}
+.rot__slot::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(to top,rgba(11,11,12,.84),rgba(11,11,12,0))}
+.rot__slot .label{position:absolute;left:1rem;right:6.5rem;bottom:1rem;z-index:1;color:var(--chalk)}
+.rot__toggle{position:absolute;right:1rem;bottom:.8rem;z-index:2;min-width:4.6rem;min-height:32px;padding:.45em .8em;border:1px solid rgba(236,236,232,.45);border-radius:2px;background:rgba(11,11,12,.55);color:var(--chalk);font:500 .72rem/1.4 var(--text);letter-spacing:.16em;text-transform:uppercase;cursor:pointer;transition:background .14s var(--ease)}
+.rot__toggle:hover{background:rgba(11,11,12,.8)}
+.rot__toggle:focus-visible{outline:2px solid var(--chalk);outline-offset:3px}
+@media (max-width:860px){
+  .rot,.rot:nth-child(even){grid-template-columns:minmax(0,1fr);gap:1.5rem}
+  .rot:nth-child(even) .rot__body{order:0}
+  .rot__body{max-width:none}
+}
+
+/* levels: a centred introduction, then four tinted panels in a row that step up from Beginner to Gold, because each level stands on the last */
+.levels{padding-block:var(--section)}
+.levels__head{max-width:46rem;margin-inline:auto;text-align:center;display:grid;gap:1.7rem;justify-items:center}
+.levels__eyebrow{color:var(--fg-soft);letter-spacing:.32em}
+.levels h2{font-size:clamp(2.4rem,5vw,4.4rem);letter-spacing:-.01em;line-height:1.05;font-variation-settings:"opsz" 96}
+.levels__note{font-weight:300;font-size:clamp(1.1rem,1.6vw,1.32rem);line-height:1.75;max-width:38em}
+.ladder{list-style:none;margin:clamp(3.5rem,8vw,7rem) auto 0;padding:0;max-width:72rem;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(.5rem,1.2vw,1rem);align-items:end}
+.ladder li{display:flex;flex-direction:column;gap:.9rem;padding:clamp(1.3rem,2.2vw,2rem);background:var(--tint-chalk);min-height:calc(13rem + var(--step,0) * 2.75rem)}
+.ladder li:nth-child(2){--step:1}
+.ladder li:nth-child(3){--step:2}
+.ladder li:nth-child(4){--step:3}
+.ladder h3{font-size:clamp(1.7rem,2.6vw,2.4rem);font-variation-settings:"opsz" 72}
+.ladder p{font-size:.98rem;line-height:1.6}
+/* the three competitive levels carry their medal metal in the heading ink and a pale tint of it behind: the only colour on the page, by brief */
+.level--bronze{--metal-ink:#8A5A2B}
+.level--silver{--metal-ink:#6B7079}
+.level--gold{--metal-ink:#96761A}
+.level--bronze h3,.level--silver h3,.level--gold h3{color:var(--metal-ink)}
+.ladder li.level--bronze{background:var(--tint-bronze)}
+.ladder li.level--silver{background:var(--tint-silver)}
+.ladder li.level--gold{background:var(--tint-gold)}
+@media (max-width:860px){
+  .ladder{grid-template-columns:minmax(0,1fr);align-items:stretch}
+  .ladder li{min-height:0}
+}
+
+/* waitlist: the close. A split like the reference's picture-beside-text rows: Lisa's photo fills the left column, the right column reads label, heading, line, form */
+.waitlist{padding-block:var(--section)}
+.waitlist__grid{display:grid;grid-template-columns:minmax(0,24rem) minmax(0,1fr);gap:clamp(2.5rem,6vw,6rem);max-width:68rem;margin-inline:auto;align-items:stretch}
+.waitlist h2{font-size:clamp(2.4rem,4.6vw,4rem);letter-spacing:-.01em;line-height:1.05;font-variation-settings:"opsz" 96}
+.waitlist__body{display:grid;gap:clamp(2rem,4vw,3rem);align-content:center;max-width:34rem}
+.waitlist__copy{display:grid;gap:1.3rem}
+.waitlist__eyebrow{color:var(--fg-soft);letter-spacing:.32em}
+.waitlist__copy p:not(.label){max-width:38ch;color:var(--fg-soft);font-size:1.05rem}
+.waitlist__photo{position:relative;overflow:hidden;min-height:28rem}
+.waitlist__photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.8rem 2rem;align-content:start}
+.field{display:grid;gap:.5rem;min-width:0}
+.field--full{grid-column:1 / -1}
+.field label{color:var(--fg-soft)}
+.field input,.field select{width:100%;min-width:0;background:transparent;border:0;border-bottom:1px solid var(--rule);border-radius:0;color:var(--fg);font:400 1.05rem/1.4 var(--text);padding:.55rem 0;appearance:none;-webkit-appearance:none;transition:border-color .16s var(--ease)}
+.field input::placeholder{color:var(--fg-soft);opacity:.6}
+.field input:focus,.field select:focus{outline:0;border-bottom-color:var(--fg)}
+.field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23A6A6A1' stroke-width='1.2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .25rem center;padding-right:1.8rem}
+.field select option{color:#141413;background:#fff}
+.form__actions{grid-column:1 / -1;display:grid;gap:1rem;margin-top:.4rem}
+.form__actions .btn{width:100%}
+.form__hint{color:var(--fg-soft);font-size:.85rem;text-align:center}
+.form__done{display:grid;gap:.8rem;border-top:1px solid var(--rule);padding-top:1.4rem;align-content:start}
+.form__done strong{font-family:var(--display);font-weight:400;font-size:2rem;line-height:1.1}
+.form__done p{color:var(--fg-soft);max-width:40ch}
+@media (max-width:860px){.waitlist__grid{grid-template-columns:minmax(0,1fr)}.waitlist__photo{min-height:0;aspect-ratio:4/5;width:min(100%,22rem)}.waitlist__body{max-width:none}.form{grid-template-columns:minmax(0,1fr)}.field--full{grid-column:auto}.form__actions{grid-column:auto}}
+
+/* footer */
+.foot{padding:clamp(2.2rem,4vw,3rem) var(--gutter) calc(env(safe-area-inset-bottom,0px) + 2.2rem);display:grid;justify-items:center;gap:1.3rem;text-align:center}
+.foot img{width:190px;height:auto}
+.foot p{color:var(--fg-soft)}
+.foot__line{letter-spacing:.24em}
+.foot__links{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem 2.2rem;margin-top:.4rem}
+.foot__link{font:500 .7rem/1 var(--text);letter-spacing:.16em;text-transform:uppercase;color:inherit;text-decoration:none;background:none;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:.9em 0 .5em;cursor:pointer}
+.foot__copy{font-size:.8rem}
+/* waitlist pop-up: the same form as the close, opened from the 'Join the waitlist' buttons at the top instead of scrolling the whole page */
+.signup{border:0;border-radius:2px;padding:clamp(1.6rem,4vw,2.6rem);width:min(36rem,calc(100vw - 2rem));max-height:min(92vh,50rem);overflow:auto;overscroll-behavior:contain;text-align:left}
+.signup::backdrop{background:rgba(11,11,12,.55)}
+.signup__in{display:grid;gap:clamp(1.6rem,3vw,2.2rem)}
+.signup h2{font-size:clamp(2rem,4vw,2.8rem);line-height:1.05;letter-spacing:-.01em;font-variation-settings:"opsz" 96;padding-right:2rem}
+.signup__x{position:absolute;top:.5rem;right:.5rem;margin:0}
+.signup__x button{width:44px;height:44px;border:0;border-radius:2px;background:none;color:inherit;font:300 1.9rem/1 var(--text);cursor:pointer}
+/* privacy: the notice, opened from the footer as a scrolling dialog. DRAFT until Lisa has had it checked */
+.privacy{border:0;border-radius:2px;padding:clamp(1.4rem,4vw,2.4rem);width:min(40rem,calc(100vw - 2rem));max-height:min(86vh,46rem);overflow:auto;overscroll-behavior:contain;background:var(--paper);color:var(--ink);text-align:left}
+.privacy::backdrop{background:rgba(11,11,12,.55)}
+.privacy h2{font-size:clamp(1.9rem,4vw,2.4rem);margin-bottom:.8rem}
+.privacy h3{font:500 .72rem/1.4 var(--text);letter-spacing:.16em;text-transform:uppercase;margin:1.5rem 0 .45rem}
+.privacy__status{margin-bottom:1rem}
+.privacy p{color:var(--ink-soft);margin:0 0 .8rem;max-width:62ch}
+.privacy form{margin-top:1.6rem}
+
+/* loading screen: the name fades up as one word, a hairline draws under it, then the small label; then the page. Timings follow the reference Michael chose (word .3s, line 1s, label 1.4s, lift at 2.4s) */
+.loader{display:none}
+.has-loader .loader{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--mist);color:var(--ink);transition:opacity 1.1s var(--ld-ease),visibility 0s 1.1s;--ld-ease:cubic-bezier(.25,0,.2,1)}
+.loader__in{display:flex;flex-direction:column;align-items:center;gap:clamp(1.1rem,2.4vw,1.7rem);padding-inline:var(--gutter)}
+.loader__word{font-family:var(--display);font-size:clamp(1.8rem,6.2vw,4.6rem);line-height:1;letter-spacing:.34em;padding-left:.34em;white-space:nowrap;opacity:0;transform:translateY(10px)}
+
+.loader__rule{width:clamp(56px,7vw,96px);height:1px;background:currentColor;opacity:.45;transform:scaleX(0)}
+.loader__sub{font:500 .72rem/1 var(--text);letter-spacing:.42em;padding-left:.42em;text-transform:uppercase;opacity:0}
+.loader.is-go .loader__word{animation:ld-word .8s var(--ld-ease) .3s forwards}
+.loader.is-go .loader__rule{animation:ld-rule .8s var(--ld-ease) 1s forwards}
+.loader.is-go .loader__sub{animation:ld-sub .6s ease 1.4s forwards}
+.loader.is-out{opacity:0;visibility:hidden;pointer-events:none}
+@keyframes ld-word{to{opacity:1;transform:none}}
+@keyframes ld-rule{to{transform:scaleX(1)}}
+@keyframes ld-sub{to{opacity:.62}}
+
+/* initial states for the scroll reveals, applied only once the scroll engine has loaded */
+.gs .rl{clip-path:inset(0 0 100% 0)}
+.gs .rise{opacity:0;transform:translateY(16px)}
+
+/* pale metal tints break up the paper: silver behind the apparatus, a tinted block per level */
+:root{--tint-bronze:#EBE0D4;--tint-silver:#E7E9EB;--tint-gold:#EFE8D1;--tint-chalk:#ECECE8}
+.rotation{background:var(--tint-silver)}
+main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(20,20,19,.12)}
+</style>
+</head>
+<body>
+
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="loader__in">
+    <div class="loader__word">PRESTIGE</div>
+    <span class="loader__rule"></span>
+    <span class="loader__sub">Gymnastics</span>
+  </div>
+</div>
+<script>
+(function(){ var d = document.documentElement, el = document.getElementById('loader');
+  if (!el || !d.classList.contains('has-loader')) return;
+  var out = false, hold = 0;
+  function exit(){ if (out) return; out = true; clearTimeout(hold);
+    el.classList.add('is-out');
+    try { sessionStorage.setItem('pg-loader', '1'); } catch (e) {}
+    setTimeout(function(){ el.remove(); d.classList.remove('has-loader'); }, 1200); }
+  function go(){ if (out) return; el.classList.add('is-go'); hold = setTimeout(exit, 2400); }
+  /* wait for the display face so the name never appears in a fallback font, but not for long */
+  var face = (document.fonts && document.fonts.load) ? document.fonts.load('400 80px "Bodoni Moda"', 'PRESTIGE') : Promise.resolve();
+  /* and for the page to be loaded and actually on screen: a host that reveals the page late would otherwise show the name already set */
+  var loaded = new Promise(function(res){ if (document.readyState === 'complete') res(); else addEventListener('load', res, { once: true }); });
+  function shown(){ return new Promise(function(res){
+    (function wait(){ if (document.visibilityState === 'visible') requestAnimationFrame(function(){ requestAnimationFrame(res); });
+      else document.addEventListener('visibilitychange', wait, { once: true }); })(); }); }
+  Promise.race([Promise.all([face.catch(function(){}), loaded]), new Promise(function(res){ setTimeout(res, 2500); })]).then(shown).then(go);
+  setTimeout(exit, 9000);
+  ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach(function(n){ addEventListener(n, exit, { once: true, passive: true }); });
+})();
+</script>
+
+<header class="nav">
+  <a class="nav__mark" href="#top">Prestige</a>
+  <a class="nav__cta" href="#waitlist" data-waitlist-open>Join the waitlist</a>
+</header>
+
+
+<main id="top">
+
+  <section class="hero" aria-labelledby="brand">
+    <picture class="hero__gym" aria-hidden="true"><source media="(max-width: 860px)" srcset="hall-tall.webp"><img src="hall-wide.webp" width="1672" height="941" alt="" decoding="async" fetchpriority="high"></picture>
+    <div class="hero__inner">
+      <h1 id="brand" class="hero__mark"><span class="sr">Prestige Gymnastics</span><img class="hero__mark-fallback" src="logo-ink.png" width="840" height="310" alt="" aria-hidden="true" decoding="async" fetchpriority="high"><canvas class="hero__mark-canvas" aria-hidden="true"></canvas></h1>
+      <p class="hero__line">Artistic gymnastics in Pretoria East. Opening 2027.</p>
+      <a class="btn" href="#waitlist" data-waitlist-open>Join the waitlist</a>
+    </div>
+  </section>
+
+  <section class="founder light wrap" aria-labelledby="founder-title">
+    <div class="founder__intro">
+      <p class="label founder__eyebrow rise">The founder</p>
+      <h2 class="founder__title" id="founder-title"><span class="rl">Founded by</span><span class="rl">a Youth Olympian.</span></h2>
+      <p class="founder__lede rise">Lisa Conradie competed for South Africa at the 2018 Youth Olympic Games in Buenos Aires, the first South African gymnast to qualify as <em>Africa's best</em>. Five years later she was back on the world stage at the 2023 World University Games in Chengdu. In 2027 she opens her own club in Pretoria East.</p>
+    </div>
+    <figure class="founder__photos rise">
+      <ul class="strip" aria-label="Buenos Aires 2018">
+        <li><img src="strip-bars.jpg" width="640" height="800" alt="Lisa Conradie mid-release above the uneven bars, Buenos Aires 2018" loading="lazy" decoding="async"></li>
+        <li><img src="strip-beam.jpg" width="640" height="800" alt="Lisa Conradie in a split leap above the balance beam, Buenos Aires 2018" loading="lazy" decoding="async"></li>
+        <li><img src="strip-floor.jpg" width="640" height="800" alt="Lisa Conradie in a floor routine pose, Buenos Aires 2018" loading="lazy" decoding="async"></li>
+      </ul>
+      <figcaption class="strip__cap label">Youth Olympic Games, Buenos Aires, October 2018</figcaption>
+    </figure>
+    <ol class="record" aria-label="Competition record">
+      <li class="rise"><span class="record__year">2018</span><span class="record__event">14th African Championships, Swakopmund</span><span class="record__result">Won the Youth Olympic qualifier, with a medal on every apparatus.</span></li>
+      <li class="rise"><span class="record__year">2018</span><span class="record__event">Youth Olympic Games, Buenos Aires</span><span class="record__result">South Africa's artistic gymnast, qualified as Africa's best.</span></li>
+      <li class="rise"><span class="record__year">2023</span><span class="record__event">World University Games, Chengdu</span><span class="record__result">Team final on vault, bars, beam and floor.</span></li>
+    </ol>
+    <div class="honours rise">
+      <p class="label">African Championships 2018</p>
+      <ul class="medals" aria-label="Medals"><li><span>Bars</span><strong>Gold</strong></li><li><span>Beam</span><strong>Gold</strong></li><li><span>Floor</span><strong>Silver</strong></li><li><span>Vault</span><strong>Bronze</strong></li><li><span>All-around</span><strong>Silver</strong></li></ul>
+    </div>
+  </section>
+
+  <section class="rotation" aria-labelledby="rotation-title">
+    <div class="rotation__lead">
+      <p class="label rotation__eyebrow rise">New to gymnastics?</p>
+      <h2 id="rotation-title" class="rotation__title"><span class="rl">The four apparatus.</span></h2>
+      <p class="lede rise">These are the four events every artistic gymnast trains, in the order a competition runs them. Each one is shown by Lisa at the 2023 World University Games in Chengdu.</p>
+    </div>
+    <div class="rotation__pin">
+      <ol class="track">
+        <li class="rot">
+          <div class="rot__body rise"><span class="rot__n" aria-hidden="true">01</span><h3 class="rot__word">Vault</h3><p class="rot__desc">A run of up to 25 metres, a springboard, and one flight over the table. The whole event is over in seconds, and the landing decides it.</p></div>
+          <div class="rot__slot rise"><video muted playsinline loop preload="none" poster="vault-poster.jpg" width="1280" height="720" aria-label="Lisa Conradie's vault in the team final, World University Games, Chengdu 2023"><source src="vault.mp4" type="video/mp4"></video><span class="label">Chengdu 2023 · World University Games</span><button class="rot__toggle" type="button" aria-pressed="false">Play</button></div>
+        </li>
+        <li class="rot">
+          <div class="rot__body rise"><span class="rot__n" aria-hidden="true">02</span><h3 class="rot__word">Bars</h3><p class="rot__desc">Two bars at different heights. The routine is swings, releases and catches, finished with a dismount.</p></div>
+          <div class="rot__slot rise"><video muted playsinline loop preload="none" poster="bars-poster.jpg" width="1280" height="720" aria-label="Lisa Conradie on the uneven bars in the team final, World University Games, Chengdu 2023"><source src="bars.mp4" type="video/mp4"></video><span class="label">Chengdu 2023 · World University Games</span><button class="rot__toggle" type="button" aria-pressed="false">Play</button></div>
+        </li>
+        <li class="rot">
+          <div class="rot__body rise"><span class="rot__n" aria-hidden="true">03</span><h3 class="rot__word">Beam</h3><p class="rot__desc">Ten centimetres wide and 1.25 metres off the floor. Leaps, turns and acrobatics on a surface the width of a hand.</p></div>
+          <div class="rot__slot rise"><video muted playsinline loop preload="none" poster="beam-poster.jpg" width="1280" height="720" aria-label="Lisa Conradie's balance beam routine in the team final, World University Games, Chengdu 2023"><source src="beam.mp4" type="video/mp4"></video><span class="label">Chengdu 2023 · World University Games</span><button class="rot__toggle" type="button" aria-pressed="false">Play</button></div>
+        </li>
+        <li class="rot">
+          <div class="rot__body rise"><span class="rot__n" aria-hidden="true">04</span><h3 class="rot__word">Floor</h3><p class="rot__desc">A sprung floor, twelve metres square. Tumbling passes, leaps and turns set to music, in a routine of up to ninety seconds.</p></div>
+          <div class="rot__slot rise"><video muted playsinline loop preload="none" poster="floor-poster.jpg" width="1280" height="720" aria-label="Lisa Conradie's floor routine in the team final, World University Games, Chengdu 2023"><source src="floor.mp4" type="video/mp4"></video><span class="label">Chengdu 2023 · World University Games</span><button class="rot__toggle" type="button" aria-pressed="false">Play</button></div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="levels light wrap" aria-labelledby="levels-title">
+    <div class="levels__head">
+      <p class="label levels__eyebrow rise">Girls' artistic gymnastics</p>
+      <h2 id="levels-title" class="rise">Where your child starts.</h2>
+      <p class="levels__note rise">Boys are welcome at every level. Age groups and the timetable follow once the venue is confirmed.</p>
+    </div>
+    <ol class="ladder">
+      <li class="rise"><h3>Beginner</h3><p>Where every gymnast starts. Shapes, strength, flexibility and the first skills on each apparatus.</p></li>
+      <li class="rise level--bronze"><h3>Bronze</h3><p>The first competitive level. Set routines on all four apparatus.</p></li>
+      <li class="rise level--silver"><h3>Silver</h3><p>Harder skills and cleaner execution, built on Bronze.</p></li>
+      <li class="rise level--gold"><h3>Gold</h3><p>The top of the pathway, and the step towards the national levels.</p></li>
+    </ol>
+  </section>
+
+  <section class="waitlist dark wrap" id="waitlist" aria-labelledby="waitlist-title">
+    <div class="waitlist__grid">
+      <div class="waitlist__photo"><img src="floor-smile.jpg" width="666" height="1000" alt="Lisa Conradie smiling, one arm raised, in her floor routine at the 2018 Youth Olympic Games" loading="lazy" decoding="async"></div>
+      <div class="waitlist__body">
+      <div class="waitlist__copy">
+        <p class="label waitlist__eyebrow">Opening 2027</p>
+        <h2 id="waitlist-title">Be first on the floor.</h2>
+        <p>Leave your details and Lisa will contact you before anyone else once the venue, the timetable and the opening date are confirmed. No commitment.</p>
+      </div>
+      <form class="form" id="waitlist-form" data-waitlist novalidate>
+        <div class="field"><label class="label" for="f-name">Parent's name</label><input id="f-name" name="name" type="text" autocomplete="name" required></div>
+        <div class="field"><label class="label" for="f-phone">WhatsApp number</label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
+        <div class="field"><label class="label" for="f-age">Child's age</label><input id="f-age" name="age" type="number" inputmode="numeric" min="1" max="18" required></div>
+        <div class="field"><label class="label" for="f-level">Current level</label>
+          <select id="f-level" name="level" required>
+            <option value="">Choose one</option>
+            <option>Never done gymnastics</option>
+            <option>Beginner</option>
+            <option>Bronze</option>
+            <option>Silver</option>
+            <option>Gold</option>
+            <option>Not sure</option>
+          </select>
+        </div>
+        <div class="field field--full"><label class="label" for="f-suburb">Suburb</label><input id="f-suburb" name="suburb" type="text" autocomplete="address-level2" required></div>
+        <div class="form__actions">
+          <button class="btn" type="submit">Join the waitlist</button>
+          <span class="form__hint">Preview: nothing is stored yet.</span>
+        </div>
+      </form>
+      <div class="form__done" id="form-done" hidden tabindex="-1">
+        <strong>Thank you.</strong>
+        <p>On the live site this goes straight to Lisa. This preview doesn't store anything.</p>
+      </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot light">
+  <img src="logo-ink.png" width="840" height="310" alt="Prestige Gymnastics" loading="lazy" decoding="async">
+  <p class="label foot__line">Pretoria East · Opening 2027 · Venue to be announced</p>
+  <nav class="foot__links" aria-label="Footer">
+    <button class="foot__link" type="button" id="privacy-open">Privacy</button>
+    <a class="foot__link" href="#top">Back to top</a>
+  </nav>
+  <p class="foot__copy">© 2026 Prestige Gymnastics</p>
+</footer>
+
+<dialog class="signup light" id="signup" aria-labelledby="signup-title">
+  <form method="dialog" class="signup__x"><button type="submit" aria-label="Close">&times;</button></form>
+  <div class="signup__in">
+    <div class="waitlist__copy">
+      <p class="label waitlist__eyebrow">Opening 2027</p>
+      <h2 id="signup-title">Be first on the floor.</h2>
+      <p>Leave your details and Lisa will contact you before anyone else once the venue, the timetable and the opening date are confirmed. No commitment.</p>
+    </div>
+    <form class="form" data-waitlist novalidate>
+      <div class="field"><label class="label" for="p-name">Parent's name</label><input id="p-name" name="name" type="text" autocomplete="name" required></div>
+      <div class="field"><label class="label" for="p-phone">WhatsApp number</label><input id="p-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
+      <div class="field"><label class="label" for="p-age">Child's age</label><input id="p-age" name="age" type="number" inputmode="numeric" min="1" max="18" required></div>
+      <div class="field"><label class="label" for="p-level">Current level</label>
+        <select id="p-level" name="level" required>
+          <option value="">Choose one</option>
+          <option>Never done gymnastics</option>
+          <option>Beginner</option>
+          <option>Bronze</option>
+          <option>Silver</option>
+          <option>Gold</option>
+          <option>Not sure</option>
+        </select>
+      </div>
+      <div class="field field--full"><label class="label" for="p-suburb">Suburb</label><input id="p-suburb" name="suburb" type="text" autocomplete="address-level2" required></div>
+      <div class="form__actions">
+        <button class="btn" type="submit">Join the waitlist</button>
+        <span class="form__hint">Preview: nothing is stored yet.</span>
+      </div>
+    </form>
+    <div class="form__done" hidden tabindex="-1">
+      <strong>Thank you.</strong>
+      <p>On the live site this goes straight to Lisa. This preview doesn't store anything.</p>
+      <form method="dialog"><button class="btn" type="submit">Close</button></form>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="privacy" id="privacy" aria-labelledby="privacy-title">
+  <h2 id="privacy-title">Privacy notice</h2>
+  <p class="label privacy__status">Draft · 1 December 2026</p>
+  <p>The waitlist form on this preview does not store anything yet. This notice describes how it will work once the waitlist opens.</p>
+  <h3>Who we are</h3>
+  <p>Prestige Gymnastics is an artistic gymnastics club opening in Pretoria East in 2027, run by Lisa Conradie. The club is responsible for the information you give us.</p>
+  <h3>What we collect</h3>
+  <p>Only what you type into the waitlist form: your name, your WhatsApp number, your child's age, your child's current level and your suburb. We do not ask for your child's name.</p>
+  <h3>Why we collect it</h3>
+  <p>To contact you about the venue, the timetable and the opening date, and to plan classes by age, level and area. We will not use it for anything else.</p>
+  <h3>Your child's information</h3>
+  <p>A child's information may only be given by a parent or guardian. By joining the waitlist you confirm that you are the child's parent or guardian, and that you agree to us using these details for the reasons above.</p>
+  <h3>Who sees it</h3>
+  <p>Lisa and the people who help her run the club. We do not sell your details or pass them to anyone for marketing. They will be kept with an online service provider that stores them on the club's behalf.</p>
+  <h3>How long we keep it</h3>
+  <p>Until your child joins the club, you ask us to remove you, or the waitlist closes. After that we delete it.</p>
+  <h3>Your rights</h3>
+  <p>You can ask to see the details we hold about you, to correct them or to have them deleted, and you can leave the waitlist at any time. To do so, contact Lisa Conradie; contact details will be added here before the waitlist opens. If you are unhappy with how your information is handled, you can complain to the Information Regulator of South Africa at inforegulator.org.za.</p>
+  <h3>This website</h3>
+  <p>The site does not use cookies or analytics. Its fonts and one script are loaded from Google and Cloudflare, which can see your device's internet address, as with any website.</p>
+  <form method="dialog"><button class="btn" type="submit">Close</button></form>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+(function(){
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* the wordmark, drawn once on canvas at device resolution so it is sharp at any size */
+  (function mark(){
+    var box = document.querySelector('.hero__mark'), cv = document.querySelector('.hero__mark-canvas'); if (!box || !cv) return;
+    var ctx = cv.getContext('2d'); if (!ctx) return;
+    var hasLS = ('letterSpacing' in ctx), lastW = window.innerWidth;
+    function draw(){
+      var dpr = Math.min(window.devicePixelRatio || 1, 2), r = box.getBoundingClientRect(), bw = r.width, bh = r.height; if (!bw) return false;
+      var W = Math.round(bw * 1.5), H = Math.round(bh * 2.2), ox = Math.round(bw * 0.25), oy = Math.round(bh * 0.6);
+      cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var ns = bw * 0.19, ss = ns * 0.56, ls = hasLS ? ns * 0.07 : 0;
+      ctx.fillStyle = '#141413'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      ctx.font = '400 ' + ns + 'px "Bodoni Moda", Didot, "Bodoni 72", Georgia, serif';
+      if (hasLS) ctx.letterSpacing = ls + 'px';
+      ctx.fillText('PRESTIGE', ox + bw / 2 + ls / 2, oy + bh * 0.56);
+      if (hasLS) ctx.letterSpacing = '0px';
+      ctx.font = '400 ' + ss + 'px "Pinyon Script", "Snell Roundhand", "Apple Chancery", cursive';
+      ctx.fillText('Gymnastics', ox + bw / 2, oy + bh * 0.92);
+      return true;
+    }
+    var ready = (document.fonts && document.fonts.load) ? Promise.all([document.fonts.load('400 100px "Bodoni Moda"'), document.fonts.load('400 100px "Pinyon Script"')]) : Promise.resolve();
+    var patience = new Promise(function(res){ setTimeout(res, 2500); });
+    Promise.race([ready.catch(function(){}), patience]).then(function(){ if (draw()) box.classList.add('is-canvas'); });
+    addEventListener('resize', function(){ if (Math.abs(window.innerWidth - lastW) < 2) return; lastW = window.innerWidth; draw(); }, {passive:true});
+  })();
+
+  /* waitlist forms (the pop-up and the one in the close): preview only, nothing leaves the page */
+  document.querySelectorAll('form[data-waitlist]').forEach(function(form){
+    form.addEventListener('submit', function(e){
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+      form.hidden = true;
+      var done = form.parentElement.querySelector('.form__done'); done.hidden = false; done.focus();
+    });
+  });
+
+  /* the pop-up: opened by the 'Join the waitlist' buttons at the top; a fresh form each time it has been completed */
+  var signup = document.getElementById('signup');
+  function openSignup(){
+    if (!signup || !signup.showModal) return false;
+    var f = signup.querySelector('form[data-waitlist]'), d = signup.querySelector('.form__done');
+    if (!d.hidden){ d.hidden = true; f.hidden = false; f.reset(); }
+    signup.showModal(); signup.scrollTop = 0;
+    var first = f.querySelector('input'); if (first) first.focus();
+    return true;
+  }
+  /* a click on the backdrop closes a dialog */
+  document.querySelectorAll('dialog').forEach(function(dlg){
+    dlg.addEventListener('click', function(e){ if (e.target !== dlg) return; /* a key-press 'click' on a button inside reports 0,0 and must not close it */
+      var r = dlg.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close(); });
+  });
+
+  /* routine clips: play while in view, pause when not; a visitor who prefers reduced motion presses Play */
+  var vids = Array.prototype.slice.call(document.querySelectorAll('.rot__slot video'));
+  if (vids.length){
+    /* measured after the scroll settles */
+    function visibleFrac(el){ var r = el.getBoundingClientRect(); if (!r.width || !r.height) return 0;
+      var h = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0), w = Math.min(r.right, window.innerWidth) - Math.max(r.left, 0);
+      return (h <= 0 || w <= 0) ? 0 : (h * w) / (r.width * r.height); }
+    function checkAll(){ vids.forEach(function(v){ var f = visibleFrac(v);
+      if (f >= .35){ if (!reduce && !v.dataset.userPaused && v.paused) v.play().catch(function(){}); }
+      else if (f === 0 && !v.paused) v.pause(); }); }
+    var t1 = 0, t2 = 0;
+    function schedule(){ clearTimeout(t1); clearTimeout(t2); t1 = setTimeout(checkAll, 200); t2 = setTimeout(checkAll, 900); }
+    addEventListener('scroll', schedule, {passive:true}); addEventListener('resize', schedule, {passive:true});
+    document.addEventListener('visibilitychange', function(){ if (document.hidden) vids.forEach(function(v){ v.pause(); }); else schedule(); });
+    vids.forEach(function(v){
+      var b = v.parentElement.querySelector('.rot__toggle');
+      function sync(){ if (!b) return; b.textContent = v.paused ? 'Play' : 'Pause'; b.setAttribute('aria-pressed', String(!v.paused)); }
+      v.addEventListener('play', sync); v.addEventListener('pause', sync); sync();
+      if (b) b.addEventListener('click', function(){
+        if (v.paused){ delete v.dataset.userPaused; v.play().catch(function(){}); }
+        else { v.dataset.userPaused = '1'; v.pause(); }
+      });
+    });
+    schedule();
+  }
+
+  /* footer: the privacy notice opens as a dialog */
+  var privacy = document.getElementById('privacy'), privacyOpen = document.getElementById('privacy-open');
+  if (privacy && privacyOpen && privacy.showModal) privacyOpen.addEventListener('click', function(){ privacy.showModal(); privacy.scrollTop = 0; });
+
+  /* the nav floats clear over the hero, then becomes a solid paper bar so it never sits on top of text */
+  var nav = document.querySelector('.nav');
+  if (nav){ var navSolid = null;
+    function navCheck(){ var on = window.scrollY > window.innerHeight - 96; if (on !== navSolid){ navSolid = on; nav.classList.toggle('is-solid', on); } }
+    addEventListener('scroll', navCheck, {passive:true}); addEventListener('resize', navCheck, {passive:true}); navCheck(); }
+
+  /* in-page links glide unless the visitor prefers reduced motion */
+  document.querySelectorAll('a[href^="#"]').forEach(function(a){
+    a.addEventListener('click', function(e){
+      if (a.hasAttribute('data-waitlist-open') && openSignup()){ e.preventDefault(); return; }
+      var t = document.querySelector(a.getAttribute('href')); if (!t) return;
+      e.preventDefault(); t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    });
+  });
+
+  if (reduce || !window.gsap || !window.ScrollTrigger) return;
+  gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.config({ ignoreMobileResize: true });
+  document.documentElement.classList.add('gs');
+
+  /* hero planes move apart as the page rides over them */
+  gsap.timeline({ scrollTrigger: { trigger: 'main', start: 'top top', end: function(){ return '+=' + window.innerHeight; }, scrub: true } })
+    .to('.hero__gym img', { yPercent: 7, scale: 1.05, ease: 'none' }, 0)
+    .to('.hero__inner', { yPercent: -16, scale: .965, ease: 'none' }, 0);
+
+  /* founder title lines wipe up; everything marked .rise lifts in once */
+  gsap.utils.toArray('.rl').forEach(function(el, i){
+    gsap.to(el, { clipPath: 'inset(0 0 0% 0)', duration: .9, ease: 'power3.out', delay: i*.08,
+      scrollTrigger: { trigger: el, start: 'top 92%', once: true } });
+  });
+  ScrollTrigger.batch('.rise', { start: 'top 94%', once: true,
+    onEnter: function(batch){ gsap.to(batch, { opacity: 1, y: 0, duration: .7, ease: 'power3.out', stagger: .05, overwrite: true }); } });
+
+  /* fonts arrive after layout; re-measure the reveal positions */
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ ScrollTrigger.refresh(); });
+  addEventListener('load', function(){ ScrollTrigger.refresh(); });
+})();
+</script>
+
+</body>
+</html>
