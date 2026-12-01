@@ -22,6 +22,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Jost:wght@300;400;500&family=Pinyon+Script&display=swap">
 <script>document.documentElement.classList.add('js');
+/* the opening offer ends when 1 January 2027 begins in South Africa */
+if (Date.now() < Date.parse('2027-01-01T00:00:00+02:00')) document.documentElement.classList.add('has-offer');
 (function(){ var d = document.documentElement, seen = false;
   try { seen = sessionStorage.getItem('pg-loader') === '1'; } catch (e) {}
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || (seen && location.hash !== '#loader')) return;
@@ -63,6 +65,22 @@ p{margin:0;text-wrap:pretty}
 @media (hover:hover) and (pointer:fine){.btn:hover{transform:translateY(-1px);opacity:.92}}
 .btn:active{transform:translateY(1px) scale(.98)}
 .btn:disabled{opacity:.5;cursor:default}
+
+/* offer bar: one ink strip pinned above everything, the same ink as the buttons and the close. The whole bar opens the waitlist pop-up.
+   --banner-h is its measured height (set by script); the nav and the hero sit below it. It removes itself when the offer ends */
+:root{--banner-h:0px}
+.has-offer{--banner-h:60px}
+.offer{display:none}
+.has-offer .offer{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.45rem clamp(.9rem,1.2vw,1.3rem);padding:calc(env(safe-area-inset-top,0px) + clamp(.75rem,1.3vw,1.2rem)) var(--gutter) clamp(.75rem,1.3vw,1.2rem);background:var(--ink);color:var(--chalk);text-decoration:none;text-align:center;font:400 clamp(.9rem,1.2vw,1.12rem)/1.35 var(--text);letter-spacing:.03em}
+.offer__badge{flex:0 0 auto;padding:.28em .7em;border:1px solid rgba(236,236,232,.5);border-radius:2px;font:500 clamp(.62rem,.82vw,.76rem)/1.3 var(--text);letter-spacing:.2em;text-transform:uppercase}
+/* the offer itself is the one warm note on the bar: the Gold level's metal, lightened to read on ink */
+.offer__text em{font-family:var(--display);font-style:italic;font-weight:500;font-size:1.3em;line-height:1;letter-spacing:.01em;color:#E6D29A;margin-left:.12em;white-space:nowrap}
+.offer__arrow{flex:0 0 auto;width:clamp(26px,2.3vw,34px);height:auto;transition:transform .14s var(--ease)}
+@media (hover:hover) and (pointer:fine){.offer:hover .offer__arrow{transform:translateX(4px)}}
+.offer:focus-visible{outline:2px solid var(--chalk);outline-offset:-4px}
+@media (max-width:520px){.offer{font-size:.86rem;gap:.4rem .7rem}.offer__arrow,.offer__badge{display:none}.has-offer .offer{padding-block:calc(env(safe-area-inset-top,0px) + .6rem) .6rem}}
+.has-offer .nav{top:var(--banner-h)}
+.has-offer .hero{top:var(--banner-h);min-height:calc(100svh - var(--banner-h))}
 
 /* nav: one colour, inverted by whatever panel sits under it */
 .nav{position:fixed;inset:0 0 auto 0;z-index:20;display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:calc(env(safe-area-inset-top,0px) + 20px) var(--gutter) 16px;color:#fff;mix-blend-mode:difference;pointer-events:none}
@@ -271,6 +289,15 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
   .medals{gap:1.3rem 0}
   .medals li{flex:0 0 33.33%}
 }
+
+/* the serif's hairlines get too fine to read at phone sizes: a touch more weight, and the sturdier small-size cut of the same face
+   (headings were pinned to the display cut, whose thin strokes are drawn for very large type). Only the serif; the sans is untouched */
+@media (max-width:860px){
+  h1,h2,h3,.nav__mark,.loader__word,.record__year,.record__event,.medals strong,.rot__n,.form__done strong,.founder__lede em{font-weight:500}
+  .founder__title,.rotation__title,.levels h2,.waitlist h2,.signup h2,.rot__word,.privacy h2{font-variation-settings:"opsz" 36}
+  .ladder h3{font-variation-settings:"opsz" 26}
+  .offer__text em{font-weight:600}
+}
 </style>
 </head>
 <body>
@@ -304,9 +331,15 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
 })();
 </script>
 
+<a class="offer" id="offer" href="#waitlist" data-waitlist-open>
+  <span class="offer__badge">Opening offer</span>
+  <span class="offer__text">Sign up before January 1st and <em>pay no registration fee</em></span>
+  <svg class="offer__arrow" viewBox="0 0 32 16" width="26" height="13" aria-hidden="true"><path d="M0 8h30M23 1l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+</a>
+
 <header class="nav">
   <a class="nav__mark" href="#top">Prestige</a>
-  <a class="nav__cta" href="#waitlist" data-waitlist-open>Join the waitlist</a>
+  <a class="nav__cta" href="#waitlist" data-waitlist-open>Sign up now</a>
 </header>
 
 
@@ -641,6 +674,15 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
     var b = e.target.closest && e.target.closest('[data-privacy-open]'); if (!b) return;
     privacy.showModal(); privacy.scrollTop = 0;
   });
+
+  /* the offer bar: the nav and hero sit below its real height; without the offer it is not there at all */
+  var offer = document.getElementById('offer');
+  if (offer && document.documentElement.classList.contains('has-offer')){
+    var syncOffer = function(){ document.documentElement.style.setProperty('--banner-h', offer.offsetHeight + 'px'); };
+    syncOffer();
+    if ('ResizeObserver' in window) new ResizeObserver(syncOffer).observe(offer); else addEventListener('resize', syncOffer);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncOffer);
+  } else if (offer) offer.remove();
 
   /* the nav floats clear over the hero, then becomes a solid paper bar so it never sits on top of text */
   var nav = document.querySelector('.nav');
