@@ -3,19 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Artistic gymnastics in Pretoria East, founded by Youth Olympian Lisa Conradie. Opening 2027. Join the waitlist.">
+<meta name="description" content="Artistic gymnastics in Menlo Park, Pretoria, founded by Youth Olympian Lisa Conradie. Opening 2027. Join the waitlist.">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://prestigegymnastics.co.za/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Prestige Gymnastics">
-<meta property="og:description" content="Artistic gymnastics in Pretoria East, founded by Youth Olympian Lisa Conradie. Opening 2027. Join the waitlist.">
+<meta property="og:description" content="Artistic gymnastics in Menlo Park, Pretoria, founded by Youth Olympian Lisa Conradie. Opening 2027. Join the waitlist.">
 <meta property="og:url" content="https://prestigegymnastics.co.za/">
 <meta property="og:image" content="https://prestigegymnastics.co.za/share-card.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Prestige Gymnastics, Pretoria East, opening 2027">
+<meta property="og:image:alt" content="Prestige Gymnastics, Menlo Park, Pretoria, opening 2027">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F4F4F1">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SportsActivityLocation", "name": "Prestige Gymnastics", "url": "https://prestigegymnastics.co.za/", "image": "https://prestigegymnastics.co.za/share-card.jpg", "description": "Artistic gymnastics in Menlo Park, Pretoria, founded by Youth Olympian Lisa Conradie. Opening 2027. Join the waitlist.", "founder": {"@type": "Person", "name": "Lisa Conradie"}, "address": {"@type": "PostalAddress", "streetAddress": "25 26th Street", "addressLocality": "Menlo Park, Pretoria", "addressRegion": "Gauteng", "postalCode": "0081", "addressCountry": "ZA"}}</script>
 <style>body{margin:0}[hidden]{display:none!important}</style>
 <title>Prestige Gymnastics</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -109,7 +110,7 @@ p{margin:0;text-wrap:pretty}
 .hero__line{font-weight:300;font-size:clamp(1rem,1.6vw,1.2rem);letter-spacing:.04em;color:var(--ink-soft);max-width:34ch}
 
 /* everything after the hero rides over it */
-.founder,.rotation,.levels,.waitlist,.foot{position:relative;z-index:1}
+.founder,.rotation,.levels,.venue,.waitlist,.foot{position:relative;z-index:1}
 
 /* founder: one centred column, the way the reference studio introduces itself. Statement, then the three Buenos Aires frames,
    then the record as three numbered columns, then the 2018 medals as a quiet row */
@@ -192,6 +193,17 @@ p{margin:0;text-wrap:pretty}
   .ladder li{min-height:0}
 }
 
+/* venue: where the club is, in the same centred grammar as the other sections, on the silver tint so it reads as its own stop
+   between the levels and the sign-up. The address is set large in the serif; the button opens it in Google Maps */
+.venue{padding-block:var(--section);background:var(--tint-silver)}
+.venue__in{max-width:46rem;margin-inline:auto;text-align:center;display:grid;gap:1.7rem;justify-items:center}
+.venue__eyebrow{color:var(--fg-soft);letter-spacing:.32em}
+.venue h2{font-size:clamp(2.4rem,5vw,4.4rem);letter-spacing:-.01em;line-height:1.05;font-variation-settings:"opsz" 96}
+.venue__address{font-family:var(--display);font-style:normal;font-size:clamp(1.35rem,2.3vw,2rem);line-height:1.35}
+.venue .btn{margin-top:.4rem}
+.foot__line a{color:inherit;text-decoration:none}
+@media (hover:hover) and (pointer:fine){.foot__line a:hover{text-decoration:underline;text-underline-offset:.35em}}
+
 /* waitlist: the close. A split like the reference's picture-beside-text rows: Lisa's photo fills the left column, the right column reads label, heading, line, form */
 .waitlist{padding-block:var(--section)}
 .waitlist__grid{display:grid;grid-template-columns:minmax(0,24rem) minmax(0,1fr);gap:clamp(2.5rem,6vw,6rem);max-width:68rem;margin-inline:auto;align-items:stretch}
@@ -223,12 +235,13 @@ p{margin:0;text-wrap:pretty}
 @media (max-width:860px){.waitlist__grid{grid-template-columns:minmax(0,1fr)}.waitlist__photo{min-height:0;aspect-ratio:4/5;width:min(100%,22rem)}.waitlist__body{max-width:none}.form{grid-template-columns:minmax(0,1fr)}.field--full{grid-column:auto}.form__actions{grid-column:auto}}
 
 /* footer */
-.foot{padding:clamp(2.2rem,4vw,3rem) var(--gutter) calc(env(safe-area-inset-bottom,0px) + 2.2rem);display:grid;justify-items:center;gap:1.3rem;text-align:center}
-.foot img{width:190px;height:auto}
+.foot{padding:clamp(2.2rem,4vw,3rem) var(--gutter) calc(env(safe-area-inset-bottom,0px) + 2.2rem);display:grid;justify-items:center;gap:1.15rem;text-align:center}
+.foot img{width:190px;height:auto;margin-bottom:.55rem}
 .foot p{color:var(--fg-soft)}
-.foot__line{letter-spacing:.24em}
-.foot__links{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem 2.2rem;margin-top:.4rem}
-.foot__link{font:500 .7rem/1 var(--text);letter-spacing:.16em;text-transform:uppercase;color:inherit;text-decoration:none;background:none;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:.9em 0 .5em;cursor:pointer}
+.foot__line{letter-spacing:.24em;padding-left:.24em;line-height:1.7}
+@media (max-width:640px){.foot__dot{display:none}.foot__open{display:block}}   /* on phones the address and the opening year take a line each, with no stray dot */
+.foot__links{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem 2.2rem}
+.foot__link{font:500 .7rem/1 var(--text);letter-spacing:.16em;text-transform:uppercase;color:inherit;text-decoration:none;background:none;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:0 0 .5em;cursor:pointer}
 .foot__copy{font-size:.8rem}
 /* waitlist pop-up: the same form as the close, opened from the 'Join the waitlist' buttons at the top instead of scrolling the whole page */
 .signup{border:0;border-radius:2px;padding:clamp(1.6rem,4vw,2.6rem);width:min(36rem,calc(100vw - 2rem));max-height:min(92vh,50rem);overflow:auto;overscroll-behavior:contain;text-align:left}
@@ -293,8 +306,8 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
 /* the serif's hairlines get too fine to read at phone sizes: a touch more weight, and the sturdier small-size cut of the same face
    (headings were pinned to the display cut, whose thin strokes are drawn for very large type). Only the serif; the sans is untouched */
 @media (max-width:860px){
-  h1,h2,h3,.nav__mark,.loader__word,.record__year,.record__event,.medals strong,.rot__n,.form__done strong,.founder__lede em{font-weight:500}
-  .founder__title,.rotation__title,.levels h2,.waitlist h2,.signup h2,.rot__word,.privacy h2{font-variation-settings:"opsz" 36}
+  h1,h2,h3,.nav__mark,.loader__word,.record__year,.record__event,.medals strong,.rot__n,.form__done strong,.founder__lede em,.venue__address{font-weight:500}
+  .founder__title,.rotation__title,.levels h2,.venue h2,.waitlist h2,.signup h2,.rot__word,.privacy h2{font-variation-settings:"opsz" 36}
   .ladder h3{font-variation-settings:"opsz" 26}
   .offer__text em{font-weight:600}
 }
@@ -358,7 +371,7 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
     <div class="founder__intro">
       <p class="label founder__eyebrow rise">The founder</p>
       <h2 class="founder__title" id="founder-title"><span class="rl">Founded by</span><span class="rl">a Youth Olympian.</span></h2>
-      <p class="founder__lede rise">Lisa Conradie competed for South Africa at the 2018 Youth Olympic Games in Buenos Aires, the first South African gymnast to qualify as <em>Africa's best</em>. Five years later she was back on the world stage at the 2023 World University Games in Chengdu. In 2027 she opens her own club in Pretoria East.</p>
+      <p class="founder__lede rise">Lisa Conradie competed for South Africa at the 2018 Youth Olympic Games in Buenos Aires, the first South African gymnast to qualify as <em>Africa's best</em>. Five years later she was back on the world stage at the 2023 World University Games in Chengdu. In 2027 she opens her own club in Menlo Park, Pretoria.</p>
     </div>
     <figure class="founder__photos rise">
       <ul class="strip" aria-label="Buenos Aires 2018">
@@ -411,7 +424,7 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
     <div class="levels__head">
       <p class="label levels__eyebrow rise">Girls' artistic gymnastics</p>
       <h2 id="levels-title" class="rise">Where your child starts.</h2>
-      <p class="levels__note rise">Age groups and the timetable follow once the venue is confirmed.</p>
+      <p class="levels__note rise">Age groups and the timetable are still to be confirmed.</p>
     </div>
     <ol class="ladder">
       <li class="rise"><h3>Beginner</h3><p>Where every gymnast starts. Shapes, strength, flexibility and the first skills on each apparatus.</p></li>
@@ -421,6 +434,15 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
     </ol>
   </section>
 
+  <section class="venue wrap" id="venue" aria-labelledby="venue-title">
+    <div class="venue__in">
+      <p class="label venue__eyebrow rise">The venue</p>
+      <h2 id="venue-title" class="rise">Find us in Menlo Park.</h2>
+      <address class="venue__address rise">25 26th Street<br>Menlo Park, Pretoria, 0081</address>
+      <a class="btn rise" href="https://www.google.com/maps/search/?api=1&amp;query=25+26th+Street%2C+Menlo+Park%2C+Pretoria%2C+0081" target="_blank" rel="noopener">Open in Google Maps</a>
+    </div>
+  </section>
+
   <section class="waitlist dark wrap" id="waitlist" aria-labelledby="waitlist-title">
     <div class="waitlist__grid">
       <div class="waitlist__photo"><img src="floor-smile.jpg" width="666" height="1000" alt="Lisa Conradie smiling, one arm raised, in her floor routine at the 2018 Youth Olympic Games" loading="lazy" decoding="async"></div>
@@ -428,7 +450,7 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
       <div class="waitlist__copy">
         <p class="label waitlist__eyebrow">Opening 2027</p>
         <h2 id="waitlist-title">Be first on the floor.</h2>
-        <p>Leave your details and Lisa will contact you before anyone else once the venue, the timetable and the opening date are confirmed. No commitment.</p>
+        <p>Leave your details and Lisa will contact you before anyone else once the timetable and the opening date are confirmed. No commitment.</p>
       </div>
       <form class="form" id="waitlist-form" data-waitlist novalidate>
         <div class="field field--full"><label class="label" for="f-name">Parent's name</label><input id="f-name" name="name" type="text" autocomplete="name" required></div>
@@ -465,7 +487,7 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
 
 <footer class="foot light">
   <img src="logo-ink.png" width="840" height="310" alt="Prestige Gymnastics" loading="lazy" decoding="async">
-  <p class="label foot__line">Pretoria East · Opening 2027 · Venue to be announced</p>
+  <p class="label foot__line"><a href="https://www.google.com/maps/search/?api=1&amp;query=25+26th+Street%2C+Menlo+Park%2C+Pretoria%2C+0081" target="_blank" rel="noopener">25 26th Street, Menlo Park, Pretoria</a><span class="foot__dot" aria-hidden="true"> · </span><span class="foot__open">Opening 2027</span></p>
   <nav class="foot__links" aria-label="Footer">
     <button class="foot__link" type="button" id="privacy-open" data-privacy-open>Privacy</button>
     <a class="foot__link" href="#top">Back to top</a>
@@ -479,7 +501,7 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
     <div class="waitlist__copy">
       <p class="label waitlist__eyebrow">Opening 2027</p>
       <h2 id="signup-title">Be first on the floor.</h2>
-      <p>Leave your details and Lisa will contact you before anyone else once the venue, the timetable and the opening date are confirmed. No commitment.</p>
+      <p>Leave your details and Lisa will contact you before anyone else once the timetable and the opening date are confirmed. No commitment.</p>
     </div>
     <form class="form" data-waitlist novalidate>
       <div class="field field--full"><label class="label" for="p-name">Parent's name</label><input id="p-name" name="name" type="text" autocomplete="name" required></div>
@@ -517,11 +539,11 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
   <p class="label privacy__status">Draft · 1 December 2026</p>
   <p>The waitlist form on this preview does not store anything yet. This notice describes how it will work once the waitlist opens.</p>
   <h3>Who we are</h3>
-  <p>Prestige Gymnastics is an artistic gymnastics club opening in Pretoria East in 2027, run by Lisa Conradie. The club is responsible for the information you give us.</p>
+  <p>Prestige Gymnastics is an artistic gymnastics club at 25 26th Street, Menlo Park, Pretoria, opening in 2027 and run by Lisa Conradie. The club is responsible for the information you give us.</p>
   <h3>What we collect</h3>
   <p>Only what you type into the waitlist form: your name, your WhatsApp number, your email address, your child's age and your child's current level. We do not ask for your child's name.</p>
   <h3>Why we collect it</h3>
-  <p>To contact you about the venue, the timetable and the opening date, and to plan classes by age and level. We will not use it for anything else.</p>
+  <p>To contact you about the timetable and the opening date, and to plan classes by age and level. We will not use it for anything else.</p>
   <h3>Your child's information</h3>
   <p>A child's information may only be given by a parent or guardian. By joining the waitlist you confirm that you are the child's parent or guardian, and that you agree to us using these details for the reasons above.</p>
   <h3>Who sees it</h3>
@@ -607,7 +629,7 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
     var done = form.parentElement.querySelector('.form__done'), err = form.querySelector('.form__err'), btn = form.querySelector('.btn'), label = btn.textContent;
     if (LIVE){   /* the preview wording gives way to the real one */
       form.querySelector('.form__hint').innerHTML = 'Your details are used only for the waitlist. <button type="button" data-privacy-open>Privacy notice</button>';
-      done.querySelector('p').textContent = 'Lisa will contact you once the venue, the timetable and the opening date are confirmed.';
+      done.querySelector('p').textContent = 'Lisa will contact you once the timetable and the opening date are confirmed.';
     }
     function finish(){ form.hidden = true; done.hidden = false; done.focus(); }
     form.addEventListener('submit', function(e){
