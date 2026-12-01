@@ -193,6 +193,9 @@ p{margin:0;text-wrap:pretty}
 .form__actions .btn{width:100%}
 .form__hint{color:var(--fg-soft);font-size:.85rem;text-align:center}
 .form__done{display:grid;gap:.8rem;border-top:1px solid var(--rule);padding-top:1.4rem;align-content:start}
+.form__err{color:var(--fg);font-size:.9rem;text-align:center;margin:0}
+.form__hint button{font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid currentColor;border-radius:0;padding:0;cursor:pointer}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .form__done strong{font-family:var(--display);font-weight:400;font-size:2rem;line-height:1.1}
 .form__done p{color:var(--fg-soft);max-width:40ch}
 @media (max-width:860px){.waitlist__grid{grid-template-columns:minmax(0,1fr)}.waitlist__photo{min-height:0;aspect-ratio:4/5;width:min(100%,22rem)}.waitlist__body{max-width:none}.form{grid-template-columns:minmax(0,1fr)}.field--full{grid-column:auto}.form__actions{grid-column:auto}}
@@ -245,6 +248,25 @@ p{margin:0;text-wrap:pretty}
 :root{--tint-bronze:#EBE0D4;--tint-silver:#E7E9EB;--tint-gold:#EFE8D1;--tint-chalk:#ECECE8}
 .rotation{background:var(--tint-silver)}
 main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(20,20,19,.12)}
+
+/* phone pass (2026-12-01): bigger touch areas without moving anything, a readable hero line over the hall,
+   medals in an even 3 + 2, and dialogs sized to the visible screen on phones with collapsing toolbars */
+.nav__mark,.nav__cta,.foot__link{position:relative}
+.nav__mark::after,.nav__cta::after,.foot__link::after{content:"";position:absolute;inset:-14px -8px}
+.field input,.field select{min-height:46px}
+.medals span{font-size:.72rem}
+@supports (height:100dvh){.signup{max-height:min(92dvh,50rem)}.privacy{max-height:min(86dvh,46rem)}}
+@media (max-width:860px){
+  .rot__toggle{min-height:44px;min-width:5rem}
+  .hero__line{color:var(--ink);font-weight:400}
+  .hero__gym::after{background:
+    radial-gradient(85% 26% at 50% 50%, rgba(244,244,241,.82), rgba(244,244,241,0) 100%),
+    linear-gradient(to bottom, rgba(244,244,241,.58) 0%, rgba(244,244,241,.34) 50%, rgba(244,244,241,.10) 100%)}
+}
+@media (max-width:520px){
+  .medals{gap:1.3rem 0}
+  .medals li{flex:0 0 33.33%}
+}
 </style>
 </head>
 <body>
@@ -372,8 +394,9 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
         <p>Leave your details and Lisa will contact you before anyone else once the venue, the timetable and the opening date are confirmed. No commitment.</p>
       </div>
       <form class="form" id="waitlist-form" data-waitlist novalidate>
-        <div class="field"><label class="label" for="f-name">Parent's name</label><input id="f-name" name="name" type="text" autocomplete="name" required></div>
+        <div class="field field--full"><label class="label" for="f-name">Parent's name</label><input id="f-name" name="name" type="text" autocomplete="name" required></div>
         <div class="field"><label class="label" for="f-phone">WhatsApp number</label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
+        <div class="field"><label class="label" for="f-email">Email address</label><input id="f-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required></div>
         <div class="field"><label class="label" for="f-age">Child's age</label><input id="f-age" name="age" type="number" inputmode="numeric" min="1" max="18" required></div>
         <div class="field"><label class="label" for="f-level">Current level</label>
           <select id="f-level" name="level" required>
@@ -386,10 +409,11 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
             <option>Not sure</option>
           </select>
         </div>
-        <div class="field field--full"><label class="label" for="f-suburb">Suburb</label><input id="f-suburb" name="suburb" type="text" autocomplete="address-level2" required></div>
+        <div class="hp" aria-hidden="true"><label>Website <input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
         <div class="form__actions">
           <button class="btn" type="submit">Join the waitlist</button>
           <span class="form__hint">Preview: nothing is stored yet.</span>
+          <p class="form__err" role="alert" hidden>Something went wrong and your details were not sent. Please try again.</p>
         </div>
       </form>
       <div class="form__done" id="form-done" hidden tabindex="-1">
@@ -406,7 +430,7 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
   <img src="logo-ink.png" width="840" height="310" alt="Prestige Gymnastics" loading="lazy" decoding="async">
   <p class="label foot__line">Pretoria East · Opening 2027 · Venue to be announced</p>
   <nav class="foot__links" aria-label="Footer">
-    <button class="foot__link" type="button" id="privacy-open">Privacy</button>
+    <button class="foot__link" type="button" id="privacy-open" data-privacy-open>Privacy</button>
     <a class="foot__link" href="#top">Back to top</a>
   </nav>
   <p class="foot__copy">© 2026 Prestige Gymnastics</p>
@@ -421,8 +445,9 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
       <p>Leave your details and Lisa will contact you before anyone else once the venue, the timetable and the opening date are confirmed. No commitment.</p>
     </div>
     <form class="form" data-waitlist novalidate>
-      <div class="field"><label class="label" for="p-name">Parent's name</label><input id="p-name" name="name" type="text" autocomplete="name" required></div>
+      <div class="field field--full"><label class="label" for="p-name">Parent's name</label><input id="p-name" name="name" type="text" autocomplete="name" required></div>
       <div class="field"><label class="label" for="p-phone">WhatsApp number</label><input id="p-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
+      <div class="field"><label class="label" for="p-email">Email address</label><input id="p-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required></div>
       <div class="field"><label class="label" for="p-age">Child's age</label><input id="p-age" name="age" type="number" inputmode="numeric" min="1" max="18" required></div>
       <div class="field"><label class="label" for="p-level">Current level</label>
         <select id="p-level" name="level" required>
@@ -435,10 +460,11 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
           <option>Not sure</option>
         </select>
       </div>
-      <div class="field field--full"><label class="label" for="p-suburb">Suburb</label><input id="p-suburb" name="suburb" type="text" autocomplete="address-level2" required></div>
-      <div class="form__actions">
+      <div class="hp" aria-hidden="true"><label>Website <input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
+        <div class="form__actions">
         <button class="btn" type="submit">Join the waitlist</button>
         <span class="form__hint">Preview: nothing is stored yet.</span>
+          <p class="form__err" role="alert" hidden>Something went wrong and your details were not sent. Please try again.</p>
       </div>
     </form>
     <div class="form__done" hidden tabindex="-1">
@@ -456,9 +482,9 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
   <h3>Who we are</h3>
   <p>Prestige Gymnastics is an artistic gymnastics club opening in Pretoria East in 2027, run by Lisa Conradie. The club is responsible for the information you give us.</p>
   <h3>What we collect</h3>
-  <p>Only what you type into the waitlist form: your name, your WhatsApp number, your child's age, your child's current level and your suburb. We do not ask for your child's name.</p>
+  <p>Only what you type into the waitlist form: your name, your WhatsApp number, your email address, your child's age and your child's current level. We do not ask for your child's name.</p>
   <h3>Why we collect it</h3>
-  <p>To contact you about the venue, the timetable and the opening date, and to plan classes by age, level and area. We will not use it for anything else.</p>
+  <p>To contact you about the venue, the timetable and the opening date, and to plan classes by age and level. We will not use it for anything else.</p>
   <h3>Your child's information</h3>
   <p>A child's information may only be given by a parent or guardian. By joining the waitlist you confirm that you are the child's parent or guardian, and that you agree to us using these details for the reasons above.</p>
   <h3>Who sees it</h3>
@@ -477,6 +503,14 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
 <script>
 (function(){
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Waitlist delivery. While both values are empty the forms are a preview: they show the thank-you and send nothing.
+     web3formsKey: Web3Forms access key registered to admin@prestigegymnastics.co.za; emails each sign-up there within about a second.
+     endpoint:     the Google Apps Script web-app URL (.../exec) of the "Prestige waitlist" Sheet (script: waitlist-sheet/Code.gs).
+     With both set: Web3Forms sends the alert and the Sheet gets its row in the background; if Web3Forms fails, the Sheet script
+     saves the row and sends the alert itself. A parent only sees the thank-you once one of the two has confirmed. */
+  var WAITLIST = { web3formsKey: '', endpoint: '' };
+  var LIVE = !!(WAITLIST.web3formsKey || WAITLIST.endpoint);
 
   /* the wordmark, drawn once on canvas at device resolution so it is sharp at any size */
   (function mark(){
@@ -503,13 +537,53 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
     addEventListener('resize', function(){ if (Math.abs(window.innerWidth - lastW) < 2) return; lastW = window.innerWidth; draw(); }, {passive:true});
   })();
 
-  /* waitlist forms (the pop-up and the one in the close): preview only, nothing leaves the page */
+  /* waitlist forms (the pop-up and the one in the close) */
+  function toSheet(entry, notify){
+    if (!WAITLIST.endpoint) return Promise.resolve({ ok: false, status: 'no-endpoint' });
+    /* no custom headers: the body goes as text/plain, which Apps Script accepts without a CORS preflight.
+       The script answers {"ok":true,"saved":"waitlist"} only once the row is written */
+    return fetch(WAITLIST.endpoint, { method: 'POST', keepalive: true, body: JSON.stringify({ table: 'waitlist', row: entry, notify: !!notify }) })
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok && j.ok === true && j.saved === 'waitlist', status: r.status }; }); })
+      .catch(function(err){ return { ok: false, error: String(err) }; });
+  }
+  function toEmail(entry){
+    if (!WAITLIST.web3formsKey) return Promise.resolve({ ok: false, status: 'no-key' });
+    var wa = entry.whatsapp.replace(/\D/g, ''); if (wa.charAt(0) === '0') wa = '27' + wa.slice(1);   /* SA 0xx -> 27xx */
+    return fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ access_key: WAITLIST.web3formsKey, subject: 'New waitlist sign-up: ' + entry.parent_name + ' (child aged ' + entry.child_age + ')',
+        from_name: 'Prestige Gymnastics website', email: entry.email, Parent: entry.parent_name, WhatsApp: entry.whatsapp, 'Reply on WhatsApp': 'https://wa.me/' + wa, Email: entry.email,
+        "Child's age": entry.child_age, 'Current level': entry.level, Form: entry.form }) })
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok && j.success === true, status: r.status }; }); })
+      .catch(function(err){ return { ok: false, error: String(err) }; });
+  }
+  function deliver(entry){
+    if (!LIVE) return Promise.resolve({ ok: true, simulated: true });
+    return toEmail(entry).then(function(res){
+      if (res.ok){ toSheet(entry, false); return res; }                      /* emailed: the Sheet row follows in the background */
+      return toSheet(entry, true).then(function(r2){                         /* no email: the Sheet script saves and alerts instead */
+        if (r2.ok) return r2;
+        return new Promise(function(go){ setTimeout(go, 1500); }).then(function(){ return toSheet(entry, true); });   /* one retry: a rare duplicate beats a lost sign-up */
+      });
+    });
+  }
   document.querySelectorAll('form[data-waitlist]').forEach(function(form){
+    var done = form.parentElement.querySelector('.form__done'), err = form.querySelector('.form__err'), btn = form.querySelector('.btn'), label = btn.textContent;
+    if (LIVE){   /* the preview wording gives way to the real one */
+      form.querySelector('.form__hint').innerHTML = 'Your details are used only for the waitlist. <button type="button" data-privacy-open>Privacy notice</button>';
+      done.querySelector('p').textContent = 'Lisa will contact you once the venue, the timetable and the opening date are confirmed.';
+    }
+    function finish(){ form.hidden = true; done.hidden = false; done.focus(); }
     form.addEventListener('submit', function(e){
       e.preventDefault();
       if (!form.reportValidity()) return;
-      form.hidden = true;
-      var done = form.parentElement.querySelector('.form__done'); done.hidden = false; done.focus();
+      var el = form.elements;
+      if (el.website.value){ finish(); return; }                              /* honeypot: look successful, send nothing */
+      var entry = { parent_name: el.name.value.trim(), whatsapp: el.phone.value.trim(), email: el.email.value.trim(), child_age: el.age.value.trim(), level: el.level.value, form: form.closest('dialog') ? 'pop-up' : 'page' };
+      err.hidden = true; btn.disabled = true; btn.textContent = 'Sending\u2026';
+      deliver(entry).then(function(res){
+        btn.disabled = false; btn.textContent = label;
+        if (res.ok) finish(); else err.hidden = false;
+      });
     });
   });
 
@@ -519,6 +593,7 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
     if (!signup || !signup.showModal) return false;
     var f = signup.querySelector('form[data-waitlist]'), d = signup.querySelector('.form__done');
     if (!d.hidden){ d.hidden = true; f.hidden = false; f.reset(); }
+    var er = f.querySelector('.form__err'); if (er) er.hidden = true;
     signup.showModal(); signup.scrollTop = 0;
     var first = f.querySelector('input'); if (first) first.focus();
     return true;
@@ -556,9 +631,12 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
     schedule();
   }
 
-  /* footer: the privacy notice opens as a dialog */
-  var privacy = document.getElementById('privacy'), privacyOpen = document.getElementById('privacy-open');
-  if (privacy && privacyOpen && privacy.showModal) privacyOpen.addEventListener('click', function(){ privacy.showModal(); privacy.scrollTop = 0; });
+  /* the privacy notice opens as a dialog, from the footer and from the line under each form */
+  var privacy = document.getElementById('privacy');
+  if (privacy && privacy.showModal) document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-privacy-open]'); if (!b) return;
+    privacy.showModal(); privacy.scrollTop = 0;
+  });
 
   /* the nav floats clear over the hero, then becomes a solid paper bar so it never sits on top of text */
   var nav = document.querySelector('.nav');
