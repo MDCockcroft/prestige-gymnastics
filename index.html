@@ -237,6 +237,14 @@ p{margin:0;text-wrap:pretty}
 .field input:focus,.field select:focus{outline:0;border-bottom-color:var(--fg)}
 .field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23A6A6A1' stroke-width='1.2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .25rem center;padding-right:1.8rem}
 .field select option{color:#141413;background:#fff}
+.kid{grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.8rem 2rem}
+.kid__head{grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;gap:1rem;border-top:1px solid var(--rule);padding-top:1.3rem}
+.kid__head .label{color:var(--fg)}
+.form__more{grid-column:1 / -1;margin-top:-.5rem}
+.form__add,.kid__remove{font:400 .92rem/1.2 var(--text);color:var(--fg-soft);background:none;border:0;border-radius:0;padding:.7rem 0;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:.3em;text-decoration-thickness:1px}
+.form__add{color:var(--fg)}
+@media (hover:hover) and (pointer:fine){.form__add:hover,.kid__remove:hover{color:var(--fg);text-decoration-thickness:2px}}
+.form__add:focus-visible,.kid__remove:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .form__actions{grid-column:1 / -1;display:grid;gap:1rem;margin-top:.4rem}
 .form__actions .btn{width:100%}
 .form__hint{color:var(--fg-soft);font-size:.85rem;text-align:center}
@@ -246,7 +254,7 @@ p{margin:0;text-wrap:pretty}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .form__done strong{font-family:var(--display);font-weight:400;font-size:2rem;line-height:1.1}
 .form__done p{color:var(--fg-soft);max-width:40ch}
-@media (max-width:860px){.waitlist__grid{grid-template-columns:minmax(0,1fr)}.waitlist__photo{min-height:0;aspect-ratio:4/5;width:min(100%,22rem)}.waitlist__body{max-width:none}.form{grid-template-columns:minmax(0,1fr)}.field--full{grid-column:auto}.form__actions{grid-column:auto}}
+@media (max-width:860px){.waitlist__grid{grid-template-columns:minmax(0,1fr)}.waitlist__photo{min-height:0;aspect-ratio:4/5;width:min(100%,22rem)}.waitlist__body{max-width:none}.form{grid-template-columns:minmax(0,1fr)}.field--full{grid-column:auto}.form__actions{grid-column:auto}.kid{grid-column:auto;grid-template-columns:minmax(0,1fr)}.kid__head,.form__more{grid-column:auto}}
 
 /* footer */
 .foot{padding:clamp(2.2rem,4vw,3rem) var(--gutter) calc(env(safe-area-inset-bottom,0px) + 2.2rem);display:grid;justify-items:center;gap:1.15rem;text-align:center}
@@ -477,24 +485,27 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
         <div class="field field--full"><label class="label" for="f-name">Parent's name</label><input id="f-name" name="name" type="text" autocomplete="name" required></div>
         <div class="field"><label class="label" for="f-phone">WhatsApp number</label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
         <div class="field"><label class="label" for="f-email">Email address</label><input id="f-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required></div>
+        <div class="kid" data-kid>
         <div class="field"><label class="label" for="f-age">Child's age</label><input id="f-age" name="age" type="number" inputmode="numeric" min="1" max="18" required></div>
-        <div class="field"><label class="label" for="f-level">Gymnastics experience</label>
-          <select id="f-level" name="level" required>
-            <option value="">Choose one</option>
-            <option>New to gymnastics</option>
-            <option>Less than 1 year</option>
-            <option>1 to 2 years</option>
-            <option>3 years or more</option>
-          </select>
+          <div class="field"><label class="label" for="f-level">Gymnastics experience</label>
+            <select id="f-level" name="level" required>
+              <option value="">Choose one</option>
+              <option>New to gymnastics</option>
+              <option>Less than 1 year</option>
+              <option>1 to 2 years</option>
+              <option>3 years or more</option>
+            </select>
+          </div>
+          <div class="field field--full"><label class="label" for="f-days">Preferred days</label>
+            <select id="f-days" name="days" required>
+              <option value="">Choose one</option>
+              <option>Mondays</option>
+              <option>Wednesdays</option>
+              <option>Mondays and Wednesdays</option>
+            </select>
+          </div>
         </div>
-        <div class="field field--full"><label class="label" for="f-days">Preferred days</label>
-          <select id="f-days" name="days" required>
-            <option value="">Choose one</option>
-            <option>Mondays</option>
-            <option>Wednesdays</option>
-            <option>Mondays and Wednesdays</option>
-          </select>
-        </div>
+        <div class="form__more"><button type="button" class="form__add" data-add-kid>+ Add another child</button></div>
         <div class="hp" aria-hidden="true"><label>Website <input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
         <div class="form__actions">
           <button class="btn" type="submit">Join the waitlist</button>
@@ -534,24 +545,27 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
       <div class="field field--full"><label class="label" for="p-name">Parent's name</label><input id="p-name" name="name" type="text" autocomplete="name" required></div>
       <div class="field"><label class="label" for="p-phone">WhatsApp number</label><input id="p-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
       <div class="field"><label class="label" for="p-email">Email address</label><input id="p-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required></div>
+      <div class="kid" data-kid>
       <div class="field"><label class="label" for="p-age">Child's age</label><input id="p-age" name="age" type="number" inputmode="numeric" min="1" max="18" required></div>
-      <div class="field"><label class="label" for="p-level">Gymnastics experience</label>
-        <select id="p-level" name="level" required>
-          <option value="">Choose one</option>
-          <option>New to gymnastics</option>
-          <option>Less than 1 year</option>
-          <option>1 to 2 years</option>
-          <option>3 years or more</option>
-        </select>
+        <div class="field"><label class="label" for="p-level">Gymnastics experience</label>
+          <select id="p-level" name="level" required>
+            <option value="">Choose one</option>
+            <option>New to gymnastics</option>
+            <option>Less than 1 year</option>
+            <option>1 to 2 years</option>
+            <option>3 years or more</option>
+          </select>
+        </div>
+        <div class="field field--full"><label class="label" for="p-days">Preferred days</label>
+          <select id="p-days" name="days" required>
+            <option value="">Choose one</option>
+            <option>Mondays</option>
+            <option>Wednesdays</option>
+            <option>Mondays and Wednesdays</option>
+          </select>
+        </div>
       </div>
-      <div class="field field--full"><label class="label" for="p-days">Preferred days</label>
-        <select id="p-days" name="days" required>
-          <option value="">Choose one</option>
-          <option>Mondays</option>
-          <option>Wednesdays</option>
-          <option>Mondays and Wednesdays</option>
-        </select>
-      </div>
+      <div class="form__more"><button type="button" class="form__add" data-add-kid>+ Add another child</button></div>
       <div class="hp" aria-hidden="true"><label>Website <input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
         <div class="form__actions">
         <button class="btn" type="submit">Join the waitlist</button>
@@ -631,19 +645,25 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
   /* waitlist forms (the pop-up and the one in the close) */
   function toSheet(entry, notify){
     if (!WAITLIST.endpoint) return Promise.resolve({ ok: false, status: 'no-endpoint' });
+    /* one row per child, each carrying the parent's details ('row' is the first child, for a script that predates 'rows') */
+    var rows = entry.children.map(function(c){ return { parent_name: entry.parent_name, whatsapp: entry.whatsapp, email: entry.email, child_age: c.child_age, level: c.level, days: c.days, form: entry.form }; });
     /* no custom headers: the body goes as text/plain, which Apps Script accepts without a CORS preflight.
        The script answers {"ok":true,"saved":"waitlist"} only once the row is written */
-    return fetch(WAITLIST.endpoint, { method: 'POST', keepalive: true, body: JSON.stringify({ table: 'waitlist', row: entry, notify: !!notify }) })
+    return fetch(WAITLIST.endpoint, { method: 'POST', keepalive: true, body: JSON.stringify({ table: 'waitlist', rows: rows, row: rows[0], notify: !!notify }) })
       .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok && j.ok === true && j.saved === 'waitlist', status: r.status }; }); })
       .catch(function(err){ return { ok: false, error: String(err) }; });
   }
   function toEmail(entry){
     if (!WAITLIST.web3formsKey) return Promise.resolve({ ok: false, status: 'no-key' });
     var wa = entry.whatsapp.replace(/\D/g, ''); if (wa.charAt(0) === '0') wa = '27' + wa.slice(1);   /* SA 0xx -> 27xx */
-    return fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ access_key: WAITLIST.web3formsKey, subject: 'New waitlist sign-up: ' + entry.parent_name + ' (child aged ' + entry.child_age + ')',
-        from_name: 'Prestige Gymnastics website', email: entry.email, Parent: entry.parent_name, WhatsApp: entry.whatsapp, 'Reply on WhatsApp': 'https://wa.me/' + wa,
-        "Child's age": entry.child_age, 'Gymnastics experience': entry.level, 'Preferred days': entry.days, Form: entry.form }) })
+    var kids = entry.children, one = kids.length === 1;
+    var mail = { access_key: WAITLIST.web3formsKey,
+      subject: 'New waitlist sign-up: ' + entry.parent_name + (one ? ' (child aged ' + kids[0].child_age + ')' : ' (' + kids.length + ' children, aged ' + kids.map(function(c){ return c.child_age; }).join(', ') + ')'),
+      from_name: 'Prestige Gymnastics website', email: entry.email, Parent: entry.parent_name, WhatsApp: entry.whatsapp, 'Reply on WhatsApp': 'https://wa.me/' + wa };
+    if (one){ mail["Child's age"] = kids[0].child_age; mail['Gymnastics experience'] = kids[0].level; mail['Preferred days'] = kids[0].days; }
+    else kids.forEach(function(c, i){ mail['Child ' + (i + 1)] = 'Age ' + c.child_age + ', ' + c.level + ', ' + c.days; });
+    mail.Form = entry.form;
+    return fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(mail) })
       .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok && j.success === true, status: r.status }; }); })
       .catch(function(err){ return { ok: false, error: String(err) }; });
   }
@@ -663,13 +683,31 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
       form.querySelector('.form__hint').innerHTML = 'Your details are used only for the waitlist. <button type="button" data-privacy-open>Privacy notice</button>';
       done.querySelector('p').textContent = 'Lisa will contact you with the next steps.';
     }
+    /* more than one child: 'Add another child' copies the three child fields; every added set can be removed again */
+    var firstKid = form.querySelector('[data-kid]'), addBtn = form.querySelector('[data-add-kid]'), kidIds = 1;
+    function allKids(){ return Array.prototype.slice.call(form.querySelectorAll('[data-kid]')); }
+    function number(){ allKids().forEach(function(k, i){ var n = k.querySelector('.kid__n'); if (n) n.textContent = 'Child ' + (i + 1); }); }
+    addBtn.addEventListener('click', function(){
+      var k = firstKid.cloneNode(true); kidIds++;
+      k.querySelectorAll('input,select').forEach(function(c){
+        var lab = k.querySelector('label[for="' + c.id + '"]'); c.id = c.id + '-' + kidIds; if (lab) lab.htmlFor = c.id;
+        if (c.tagName === 'SELECT') c.selectedIndex = 0; else c.value = '';
+      });
+      var head = document.createElement('div'); head.className = 'kid__head';
+      head.innerHTML = '<span class="label kid__n"></span><button type="button" class="kid__remove">Remove</button>';
+      head.querySelector('button').addEventListener('click', function(){ k.remove(); number(); addBtn.focus(); });
+      k.insertBefore(head, k.firstChild);
+      addBtn.parentElement.parentElement.insertBefore(k, addBtn.parentElement);
+      number(); k.querySelector('input').focus();
+    });
+    form._resetKids = function(){ allKids().forEach(function(k, i){ if (i) k.remove(); }); };
     function finish(){ form.hidden = true; if (intro) intro.hidden = true; done.hidden = false; done.focus(); }   /* once they have signed up, only the thank-you is left */
     form.addEventListener('submit', function(e){
       e.preventDefault();
       if (!form.reportValidity()) return;
       var el = form.elements;
       if (el.website.value){ finish(); return; }                              /* honeypot: look successful, send nothing */
-      var entry = { parent_name: el.name.value.trim(), whatsapp: el.phone.value.trim(), email: el.email.value.trim(), child_age: el.age.value.trim(), level: el.level.value, days: el.days.value, form: form.closest('dialog') ? 'pop-up' : 'page' };
+      var entry = { parent_name: el.name.value.trim(), whatsapp: el.phone.value.trim(), email: el.email.value.trim(), children: allKids().map(function(k){ return { child_age: k.querySelector('[name=age]').value.trim(), level: k.querySelector('[name=level]').value, days: k.querySelector('[name=days]').value }; }), form: form.closest('dialog') ? 'pop-up' : 'page' };
       err.hidden = true; btn.disabled = true; btn.textContent = 'Sending\u2026';
       deliver(entry).then(function(res){
         btn.disabled = false; btn.textContent = label;
@@ -683,7 +721,7 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
   function openSignup(){
     if (!signup || !signup.showModal) return false;
     var f = signup.querySelector('form[data-waitlist]'), d = signup.querySelector('.form__done');
-    if (!d.hidden){ d.hidden = true; f.hidden = false; f.reset(); var it = signup.querySelector('.waitlist__copy'); if (it) it.hidden = false; }
+    if (!d.hidden){ d.hidden = true; f.hidden = false; f.reset(); if (f._resetKids) f._resetKids(); var it = signup.querySelector('.waitlist__copy'); if (it) it.hidden = false; }
     var er = f.querySelector('.form__err'); if (er) er.hidden = true;
     signup.showModal(); signup.scrollTop = 0;
     var first = f.querySelector('input'); if (first) first.focus();
