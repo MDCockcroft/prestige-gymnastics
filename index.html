@@ -173,6 +173,20 @@ p{margin:0;text-wrap:pretty}
 .levels__eyebrow{color:var(--fg-soft);letter-spacing:.32em}
 .levels h2{font-size:clamp(2.4rem,5vw,4.4rem);letter-spacing:-.01em;line-height:1.05;font-variation-settings:"opsz" 96}
 .levels__note{font-weight:300;font-size:clamp(1.1rem,1.6vw,1.32rem);line-height:1.75;max-width:38em}
+/* the timetable: the days as a small label, then the three classes side by side between hairlines */
+.times{width:100%;display:grid;gap:1.5rem;justify-items:center;margin-top:.6rem}
+.times__days{letter-spacing:.32em}
+.times__list{width:100%;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--rule)}
+.times__list div{display:grid;gap:.55rem;padding:clamp(1.2rem,2.2vw,1.8rem) .75rem}
+.times__list div+div{border-left:1px solid var(--rule)}
+.times__list dt{font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;color:var(--fg-soft)}
+.times__list dd{margin:0;font-family:var(--display);font-size:clamp(1.35rem,2.3vw,1.9rem);line-height:1.15;font-variation-settings:"opsz" 48;white-space:nowrap}
+@media (max-width:640px){
+  .times__list{grid-template-columns:minmax(0,1fr)}
+  .times__list div{grid-template-columns:auto auto;justify-content:space-between;align-items:baseline;padding:1.05rem .1rem}
+  .times__list div+div{border-left:0;border-top:1px solid var(--rule)}
+  .times__list dd{font-size:1.4rem;font-weight:500;font-variation-settings:"opsz" 30}
+}
 .ladder{list-style:none;margin:clamp(3.5rem,8vw,7rem) auto 0;padding:0;max-width:72rem;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(.5rem,1.2vw,1rem);align-items:end}
 .ladder li{display:flex;flex-direction:column;gap:.9rem;padding:clamp(1.3rem,2.2vw,2rem);background:var(--tint-chalk);min-height:calc(13rem + var(--step,0) * 2.75rem)}
 .ladder li:nth-child(2){--step:1}
@@ -424,7 +438,14 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
     <div class="levels__head">
       <p class="label levels__eyebrow rise">Girls' artistic gymnastics</p>
       <h2 id="levels-title" class="rise">Where your child starts.</h2>
-      <p class="levels__note rise">Age groups and the timetable are still to be confirmed.</p>
+      <div class="times rise">
+        <p class="label times__days">Mondays and Wednesdays</p>
+        <dl class="times__list">
+          <div><dt>Ages 3 to 4</dt><dd>14:00 to 14:45</dd></div>
+          <div><dt>Ages 5 to 7</dt><dd>15:00 to 16:00</dd></div>
+          <div><dt>Ages 8 and up</dt><dd>16:30 to 17:30</dd></div>
+        </dl>
+      </div>
     </div>
     <ol class="ladder">
       <li class="rise"><h3>Beginner</h3><p>Where every gymnast starts. Shapes, strength, flexibility and the first skills on each apparatus.</p></li>
@@ -466,6 +487,14 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
             <option>Silver</option>
             <option>Gold</option>
             <option>Not sure</option>
+          </select>
+        </div>
+        <div class="field field--full"><label class="label" for="f-class">Class (Mondays and Wednesdays)</label>
+          <select id="f-class" name="session" required>
+            <option value="">Choose one</option>
+            <option value="Ages 3 to 4, 14:00 to 14:45">Ages 3 to 4 · 14:00 to 14:45</option>
+            <option value="Ages 5 to 7, 15:00 to 16:00">Ages 5 to 7 · 15:00 to 16:00</option>
+            <option value="Ages 8 and up, 16:30 to 17:30">Ages 8 and up · 16:30 to 17:30</option>
           </select>
         </div>
         <div class="hp" aria-hidden="true"><label>Website <input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
@@ -519,6 +548,14 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
           <option>Not sure</option>
         </select>
       </div>
+      <div class="field field--full"><label class="label" for="p-class">Class (Mondays and Wednesdays)</label>
+        <select id="p-class" name="session" required>
+          <option value="">Choose one</option>
+          <option value="Ages 3 to 4, 14:00 to 14:45">Ages 3 to 4 · 14:00 to 14:45</option>
+          <option value="Ages 5 to 7, 15:00 to 16:00">Ages 5 to 7 · 15:00 to 16:00</option>
+          <option value="Ages 8 and up, 16:30 to 17:30">Ages 8 and up · 16:30 to 17:30</option>
+        </select>
+      </div>
       <div class="hp" aria-hidden="true"><label>Website <input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
         <div class="form__actions">
         <button class="btn" type="submit">Join the waitlist</button>
@@ -541,7 +578,7 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
   <h3>Who we are</h3>
   <p>Prestige Gymnastics is an artistic gymnastics club at 25 26th Street, Menlo Park, Pretoria, opening in 2027 and run by Lisa Conradie. The club is responsible for the information you give us.</p>
   <h3>What we collect</h3>
-  <p>Only what you type into the waitlist form: your name, your WhatsApp number, your email address, your child's age and your child's current level. We do not ask for your child's name.</p>
+  <p>Only what you type into the waitlist form: your name, your WhatsApp number, your email address, your child's age, your child's current level and the class you choose. We do not ask for your child's name.</p>
   <h3>Why we collect it</h3>
   <p>To contact you about the timetable and the opening date, and to plan classes by age and level. We will not use it for anything else.</p>
   <h3>Your child's information</h3>
@@ -611,7 +648,7 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
     return fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ access_key: WAITLIST.web3formsKey, subject: 'New waitlist sign-up: ' + entry.parent_name + ' (child aged ' + entry.child_age + ')',
         from_name: 'Prestige Gymnastics website', email: entry.email, Parent: entry.parent_name, WhatsApp: entry.whatsapp, 'Reply on WhatsApp': 'https://wa.me/' + wa, Email: entry.email,
-        "Child's age": entry.child_age, 'Current level': entry.level, Form: entry.form }) })
+        "Child's age": entry.child_age, 'Current level': entry.level, Class: entry.class_time, Form: entry.form }) })
       .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok && j.success === true, status: r.status }; }); })
       .catch(function(err){ return { ok: false, error: String(err) }; });
   }
@@ -632,12 +669,18 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
       done.querySelector('p').textContent = 'Lisa will contact you once the timetable and the opening date are confirmed.';
     }
     function finish(){ form.hidden = true; done.hidden = false; done.focus(); }
+    var picked = false;
+    form.elements.session.addEventListener('change', function(){ picked = true; });
+    form.elements.age.addEventListener('input', function(){
+      var a = parseInt(this.value, 10); if (picked || !(a >= 1)) return;
+      form.elements.session.selectedIndex = a < 3 ? 0 : a <= 4 ? 1 : a <= 7 ? 2 : 3;
+    });
     form.addEventListener('submit', function(e){
       e.preventDefault();
       if (!form.reportValidity()) return;
       var el = form.elements;
       if (el.website.value){ finish(); return; }                              /* honeypot: look successful, send nothing */
-      var entry = { parent_name: el.name.value.trim(), whatsapp: el.phone.value.trim(), email: el.email.value.trim(), child_age: el.age.value.trim(), level: el.level.value, form: form.closest('dialog') ? 'pop-up' : 'page' };
+      var entry = { parent_name: el.name.value.trim(), whatsapp: el.phone.value.trim(), email: el.email.value.trim(), child_age: el.age.value.trim(), level: el.level.value, class_time: el.session.value, form: form.closest('dialog') ? 'pop-up' : 'page' };
       err.hidden = true; btn.disabled = true; btn.textContent = 'Sending\u2026';
       deliver(entry).then(function(res){
         btn.disabled = false; btn.textContent = label;
