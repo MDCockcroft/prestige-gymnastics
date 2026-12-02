@@ -64,6 +64,12 @@ h1 em{font-style:italic}
 .choice--plain{border:0;padding:.3rem 0;align-items:flex-start;min-height:44px}
 .choice--plain .choice__box{margin-top:.2rem}
 .choice--plain:has(input:checked){background:none}
+.sign{position:relative;border:1px solid var(--rule);border-bottom:1px solid var(--ink);background:#fff;border-radius:2px;height:9.5rem;touch-action:none}
+.sign canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.sign__hint{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink-soft);opacity:.55;font-size:1.05rem;pointer-events:none}
+.sign.is-signed .sign__hint{display:none}
+.sign__row{display:flex;justify-content:space-between;align-items:center}
+.field.is-bad .sign{border-color:#8C2F1B}
 .kid + .kid{margin-top:2rem;padding-top:1.6rem;border-top:1px solid var(--rule)}
 .kid__head{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-top:1.4rem}
 .kid__head + .grid{margin-top:.8rem}
@@ -198,6 +204,10 @@ h1 em{font-style:italic}
           <div class="field full" data-check="agree_policies"><label class="choice choice--plain"><input type="checkbox" name="agree_policies"><span class="choice__box"></span><span>I have read and agree to the Prestige Gymnastics Club Policies 2027.</span></label></div>
           <div class="field full" data-check="agree_terms"><label class="choice choice--plain"><input type="checkbox" name="agree_terms"><span class="choice__box"></span><span>I have read and agree to the Prestige Gymnastics Terms and Conditions 2027.</span></label></div>
           <div class="field full"><label class="label" for="agreed_name">Full name of parent or guardian</label><input id="agreed_name" name="agreed_name" autocomplete="name" maxlength="80" required></div>
+          <div class="field full" data-sign>
+            <div class="sign__row"><span class="label" id="l-sign">Signature</span><button type="button" class="link link--soft" id="sign-clear" hidden>Clear</button></div>
+            <div class="sign" id="sign"><canvas id="sign-pad" role="img" aria-labelledby="l-sign"></canvas><span class="sign__hint">Sign here with your finger</span></div>
+          </div>
         </div>
       </div></section>
 
@@ -317,7 +327,7 @@ h1 em{font-style:italic}
     /* the Sheet takes a few seconds to answer: say so instead of showing a form that looks empty.
        After 10 seconds, or if the code is not known, the plain form is shown. */
     var body = document.getElementById('reg-body'), loading = document.getElementById('loading'), shown = false;
-    function show(){ if (shown) return; shown = true; clearTimeout(timer); loading.hidden = true; body.hidden = false; }
+    function show(){ if (shown) return; shown = true; clearTimeout(timer); loading.hidden = true; body.hidden = false; if (!signed) sizePad(); }
     body.hidden = true; loading.hidden = false;
     var timer = setTimeout(show, 10000);
     post({ table: 'prefill', token: t }).then(function(j){
@@ -347,6 +357,38 @@ h1 em{font-style:italic}
   form.addEventListener('input', function(e){ var f = e.target.closest('.field'); if (f) f.classList.remove('is-bad', 'is-filled'); });
   form.addEventListener('change', function(e){ var f = e.target.closest('.field'); if (f) f.classList.remove('is-bad'); });
 
+  /* signature pad: drawn with a finger, stylus or mouse. Sent as a small PNG on white. */
+  var pad = document.getElementById('sign-pad'), padBox = document.getElementById('sign'), padClear = document.getElementById('sign-clear');
+  var ctx = pad.getContext('2d'), signed = false, drawing = false, last = null;
+  function sizePad(){
+    var r = pad.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+    if (!r.width) return;
+    pad.width = Math.round(r.width * k); pad.height = Math.round(r.height * k);
+    ctx.setTransform(k, 0, 0, k, 0, 0); ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#141413';
+  }
+  function clearPad(){ signed = false; padBox.classList.remove('is-signed'); padClear.hidden = true; sizePad(); }
+  function at(e){ var r = pad.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  pad.addEventListener('pointerdown', function(e){
+    e.preventDefault(); if (!pad.width) sizePad();
+    drawing = true; last = at(e); try { pad.setPointerCapture(e.pointerId); } catch (x) {}
+    ctx.beginPath(); ctx.arc(last.x, last.y, 1.1, 0, Math.PI * 2); ctx.fillStyle = '#141413'; ctx.fill();   /* a tap leaves a dot */
+    if (!signed) { signed = true; padBox.classList.add('is-signed'); padClear.hidden = false; padBox.closest('.field').classList.remove('is-bad'); }
+  });
+  pad.addEventListener('pointermove', function(e){
+    if (!drawing) return;
+    e.preventDefault(); var p = at(e);
+    ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p;
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function(n){ pad.addEventListener(n, function(){ drawing = false; }); });
+  padClear.addEventListener('click', clearPad);
+  window.addEventListener('resize', function(){ if (!signed) sizePad(); });   /* a signature already drawn is kept as it is */
+  function signature(){   /* at most 600px wide, on white */
+    if (!signed) return '';
+    var w = Math.min(600, pad.width), h = Math.round(pad.height * w / pad.width), c = document.createElement('canvas');
+    c.width = w; c.height = h; var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(pad, 0, 0, w, h);
+    return c.toDataURL('image/png');
+  }
+
   function val(scope, name){ var el = scope.querySelector('[name="' + name + '"]'); return el ? el.value.trim() : ''; }
   function radio(scope, name){ var el = scope.querySelector('input[type=radio][name="' + name + '"]:checked'); return el ? el.value : ''; }
   /* '04/03/2022' -> '2022-03-04', or '' when it is not a real date between 2005 and today */
@@ -374,6 +416,7 @@ h1 em{font-style:italic}
       if (el && el.hasAttribute('data-date') && !isoDate(el.value)) return bad(f);
       if (f.hasAttribute('data-required') && !f.querySelector('input:checked')) return bad(f);
       if (f.hasAttribute('data-check') && !f.querySelector('input').checked) return bad(f);
+      if (f.hasAttribute('data-sign') && !signed) return bad(f);
     });
     return first;
   }
@@ -383,7 +426,7 @@ h1 em{font-style:italic}
       street: val(form, 'street'), suburb: val(form, 'suburb'), city: val(form, 'city'), postal_code: val(form, 'postal_code'),
       emergency_name: val(form, 'emergency_name'), emergency_relationship: val(form, 'emergency_relationship'), emergency_cell: val(form, 'emergency_cell'),
       payment: radio(form, 'payment'), heard: radio(form, 'heard'), referred_by: val(form, 'referred_by'),
-      agree_policies: form.elements.agree_policies.checked, agree_terms: form.elements.agree_terms.checked, agreed_name: val(form, 'agreed_name'), comments: val(form, 'comments') };
+      agree_policies: form.elements.agree_policies.checked, agree_terms: form.elements.agree_terms.checked, agreed_name: val(form, 'agreed_name'), signature: signature(), comments: val(form, 'comments') };
     if (!p2.hidden && (val(form, 'p2_first_name') || val(form, 'p2_surname') || val(form, 'p2_cell') || val(form, 'p2_email')))
       data.parent2 = { first_name: val(form, 'p2_first_name'), surname: val(form, 'p2_surname'), relationship: radio(form, 'p2_relationship'), cell: val(form, 'p2_cell'), email: val(form, 'p2_email') };
     data.gymnasts = Array.prototype.map.call(kidsBox.querySelectorAll('[data-kid]'), function(k){
@@ -401,7 +444,7 @@ h1 em{font-style:italic}
     if (first) {
       err.textContent = 'Please complete the fields marked in red.'; err.hidden = false;
       first.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      var el = first.querySelector('input,textarea'); if (el) el.focus({ preventScroll: true });
+      var el = first.querySelector('input,textarea'); if (el) el.focus({ preventScroll: true });   /* the signature field has none to focus */
       return;
     }
     if (form.elements.website.value) return finish();   /* a filled honeypot: look finished, send nothing */
@@ -418,6 +461,7 @@ h1 em{font-style:italic}
   }
 
   addKid();
+  sizePad();
   prefill();
   window.addEventListener('hashchange', prefill);
 })();
