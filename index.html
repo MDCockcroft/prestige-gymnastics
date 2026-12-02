@@ -478,15 +478,13 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
         <div class="field"><label class="label" for="f-phone">WhatsApp number</label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
         <div class="field"><label class="label" for="f-email">Email address</label><input id="f-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required></div>
         <div class="field"><label class="label" for="f-age">Child's age</label><input id="f-age" name="age" type="number" inputmode="numeric" min="1" max="18" required></div>
-        <div class="field"><label class="label" for="f-level">Current level</label>
+        <div class="field"><label class="label" for="f-level">Gymnastics experience</label>
           <select id="f-level" name="level" required>
             <option value="">Choose one</option>
-            <option>Never done gymnastics</option>
-            <option>Beginner</option>
-            <option>Bronze</option>
-            <option>Silver</option>
-            <option>Gold</option>
-            <option>Not sure</option>
+            <option>New to gymnastics</option>
+            <option>Less than 1 year</option>
+            <option>1 to 2 years</option>
+            <option>3 years or more</option>
           </select>
         </div>
         <div class="field field--full"><label class="label" for="f-days">Preferred days</label>
@@ -537,15 +535,13 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
       <div class="field"><label class="label" for="p-phone">WhatsApp number</label><input id="p-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
       <div class="field"><label class="label" for="p-email">Email address</label><input id="p-email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required></div>
       <div class="field"><label class="label" for="p-age">Child's age</label><input id="p-age" name="age" type="number" inputmode="numeric" min="1" max="18" required></div>
-      <div class="field"><label class="label" for="p-level">Current level</label>
+      <div class="field"><label class="label" for="p-level">Gymnastics experience</label>
         <select id="p-level" name="level" required>
           <option value="">Choose one</option>
-          <option>Never done gymnastics</option>
-          <option>Beginner</option>
-          <option>Bronze</option>
-          <option>Silver</option>
-          <option>Gold</option>
-          <option>Not sure</option>
+          <option>New to gymnastics</option>
+          <option>Less than 1 year</option>
+          <option>1 to 2 years</option>
+          <option>3 years or more</option>
         </select>
       </div>
       <div class="field field--full"><label class="label" for="p-days">Preferred days</label>
@@ -578,9 +574,9 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
   <h3>Who we are</h3>
   <p>Prestige Gymnastics is an artistic gymnastics club at 25 26th Street, Menlo Park, Pretoria, opening in 2027 and run by Lisa Conradie. The club is responsible for the information you give us.</p>
   <h3>What we collect</h3>
-  <p>Only what you type into the waitlist form: your name, your WhatsApp number, your email address, your child's age, your child's current level and the days you prefer. We do not ask for your child's name.</p>
+  <p>Only what you type into the waitlist form: your name, your WhatsApp number, your email address, your child's age, your child's gymnastics experience and the days you prefer. We do not ask for your child's name.</p>
   <h3>Why we collect it</h3>
-  <p>To contact you about the timetable and the opening date, and to plan classes by age and level. We will not use it for anything else.</p>
+  <p>To contact you about the timetable and the opening date, and to plan classes by age and experience. We will not use it for anything else.</p>
   <h3>Your child's information</h3>
   <p>A child's information may only be given by a parent or guardian. By joining the waitlist you confirm that you are the child's parent or guardian, and that you agree to us using these details for the reasons above.</p>
   <h3>Who sees it</h3>
@@ -648,7 +644,7 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
     return fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ access_key: WAITLIST.web3formsKey, subject: 'New waitlist sign-up: ' + entry.parent_name + ' (child aged ' + entry.child_age + ')',
         from_name: 'Prestige Gymnastics website', email: entry.email, Parent: entry.parent_name, WhatsApp: entry.whatsapp, 'Reply on WhatsApp': 'https://wa.me/' + wa, Email: entry.email,
-        "Child's age": entry.child_age, 'Current level': entry.level, 'Preferred days': entry.days, Form: entry.form }) })
+        "Child's age": entry.child_age, 'Gymnastics experience': entry.level, 'Preferred days': entry.days, Form: entry.form }) })
       .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok && j.success === true, status: r.status }; }); })
       .catch(function(err){ return { ok: false, error: String(err) }; });
   }
