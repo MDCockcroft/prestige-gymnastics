@@ -240,7 +240,7 @@ p{margin:0;text-wrap:pretty}
 .form__actions{grid-column:1 / -1;display:grid;gap:1rem;margin-top:.4rem}
 .form__actions .btn{width:100%}
 .form__hint{color:var(--fg-soft);font-size:.85rem;text-align:center}
-.form__done{display:grid;gap:.8rem;border-top:1px solid var(--rule);padding-top:1.4rem;align-content:start}
+.form__done{display:grid;gap:.8rem;align-content:start}
 .form__err{color:var(--fg);font-size:.9rem;text-align:center;margin:0}
 .form__hint button{font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid currentColor;border-radius:0;padding:0;cursor:pointer}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
@@ -471,7 +471,7 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
       <div class="waitlist__copy">
         <p class="label waitlist__eyebrow">Opening 2027</p>
         <h2 id="waitlist-title">Be first on the floor.</h2>
-        <p class="waitlist__intro">Leave your details and Lisa will contact you before anyone else once the timetable and the opening date are confirmed. No commitment.</p>
+        <p class="waitlist__intro">Leave your details and Lisa will contact you with the next steps. No commitment.</p>
       </div>
       <form class="form" id="waitlist-form" data-waitlist novalidate>
         <div class="field field--full"><label class="label" for="f-name">Parent's name</label><input id="f-name" name="name" type="text" autocomplete="name" required></div>
@@ -528,7 +528,7 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
     <div class="waitlist__copy">
       <p class="label waitlist__eyebrow">Opening 2027</p>
       <h2 id="signup-title">Be first on the floor.</h2>
-      <p class="waitlist__intro">Leave your details and Lisa will contact you before anyone else once the timetable and the opening date are confirmed. No commitment.</p>
+      <p class="waitlist__intro">Leave your details and Lisa will contact you with the next steps. No commitment.</p>
     </div>
     <form class="form" data-waitlist novalidate>
       <div class="field field--full"><label class="label" for="p-name">Parent's name</label><input id="p-name" name="name" type="text" autocomplete="name" required></div>
@@ -658,12 +658,12 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
     });
   }
   document.querySelectorAll('form[data-waitlist]').forEach(function(form){
-    var done = form.parentElement.querySelector('.form__done'), err = form.querySelector('.form__err'), btn = form.querySelector('.btn'), label = btn.textContent, intro = form.parentElement.querySelector('.waitlist__intro');
+    var done = form.parentElement.querySelector('.form__done'), err = form.querySelector('.form__err'), btn = form.querySelector('.btn'), label = btn.textContent, intro = form.parentElement.querySelector('.waitlist__copy');
     if (LIVE){   /* the preview wording gives way to the real one */
       form.querySelector('.form__hint').innerHTML = 'Your details are used only for the waitlist. <button type="button" data-privacy-open>Privacy notice</button>';
-      done.querySelector('p').textContent = 'Lisa will contact you once the timetable and the opening date are confirmed.';
+      done.querySelector('p').textContent = 'Lisa will contact you with the next steps.';
     }
-    function finish(){ form.hidden = true; if (intro) intro.hidden = true; done.hidden = false; done.focus(); }   /* the invitation makes no sense once they have signed up */
+    function finish(){ form.hidden = true; if (intro) intro.hidden = true; done.hidden = false; done.focus(); }   /* once they have signed up, only the thank-you is left */
     form.addEventListener('submit', function(e){
       e.preventDefault();
       if (!form.reportValidity()) return;
@@ -683,7 +683,7 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
   function openSignup(){
     if (!signup || !signup.showModal) return false;
     var f = signup.querySelector('form[data-waitlist]'), d = signup.querySelector('.form__done');
-    if (!d.hidden){ d.hidden = true; f.hidden = false; f.reset(); var it = signup.querySelector('.waitlist__intro'); if (it) it.hidden = false; }
+    if (!d.hidden){ d.hidden = true; f.hidden = false; f.reset(); var it = signup.querySelector('.waitlist__copy'); if (it) it.hidden = false; }
     var er = f.querySelector('.form__err'); if (er) er.hidden = true;
     signup.showModal(); signup.scrollTop = 0;
     var first = f.querySelector('input'); if (first) first.focus();
