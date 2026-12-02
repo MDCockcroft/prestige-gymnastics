@@ -579,7 +579,7 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
   <h3>Your child's information</h3>
   <p>A child's information may only be given by a parent or guardian. By joining the waitlist you confirm that you are the child's parent or guardian, and that you agree to us using these details for the reasons above.</p>
   <h3>Who sees it</h3>
-  <p>Lisa and the people who help her run the club. We do not sell your details or pass them to anyone for marketing. When you send the form, a form service called Web3Forms delivers your details to the club's mailbox, which is hosted by Zoho. Both handle them only on the club's behalf.</p>
+  <p>Lisa and the people who help her run the club. We do not sell your details or pass them to anyone for marketing. When you send the form, a form service called Web3Forms delivers your details to the club's mailbox, which is hosted by Zoho, and they are added to the club's waitlist spreadsheet, which is kept with Google. All three handle them only on the club's behalf.</p>
   <h3>How long we keep it</h3>
   <p>Until your child joins the club, you ask us to remove you, or the waitlist closes. After that we delete it.</p>
   <h3>Your rights</h3>
@@ -600,7 +600,7 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
      endpoint:     the Google Apps Script web-app URL (.../exec) of the "Prestige waitlist" Sheet (script: waitlist-sheet/Code.gs).
      With both set: Web3Forms sends the alert and the Sheet gets its row in the background; if Web3Forms fails, the Sheet script
      saves the row and sends the alert itself. A parent only sees the thank-you once one of the two has confirmed. */
-  var WAITLIST = { web3formsKey: '6a997e70-ba2d-4566-b3ba-8472df6ceb26', endpoint: '' };
+  var WAITLIST = { web3formsKey: '6a997e70-ba2d-4566-b3ba-8472df6ceb26', endpoint: 'https://script.google.com/macros/s/AKfycbzk7q9EYGhUYeOpsp0k548xkPfV23w-dJ_fIOOYeNeCgZXsA8azTfM-c9IHgVQ-Hlq3oA/exec' };
   var LIVE = !!(WAITLIST.web3formsKey || WAITLIST.endpoint);
 
   /* the wordmark, drawn once on canvas at device resolution so it is sharp at any size */
