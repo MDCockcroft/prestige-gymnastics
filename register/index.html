@@ -47,7 +47,7 @@ h1 em{font-style:italic}
 .field textarea{min-height:5.2rem;resize:vertical;border:1px solid var(--rule);padding:.6rem .7rem}
 .field input:focus,.field select:focus,.field textarea:focus{outline:0;border-color:var(--ink)}
 .field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235F5F5A' stroke-width='1.2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .25rem center;padding-right:1.8rem}
-.field input[type=date]{min-width:100%}
+.field input::placeholder,.field textarea::placeholder{color:var(--ink-soft);opacity:.55}
 .field.is-filled input,.field.is-filled select{background-color:var(--field);padding-inline:.6rem}
 .field.is-bad input,.field.is-bad select,.field.is-bad textarea{border-color:#8C2F1B}
 .field.is-bad > label,.field.is-bad > .label{color:#8C2F1B}
@@ -80,6 +80,9 @@ h1 em{font-style:italic}
 .done{display:grid;gap:1rem;padding:clamp(3rem,10vw,6rem) 0}
 .done strong{font-family:var(--display);font-weight:400;font-size:clamp(2.4rem,7vw,3.4rem);line-height:1.05}
 .done p{color:var(--ink-soft);max-width:40ch}
+.loading{padding:clamp(2rem,6vw,3.4rem) 0;color:var(--ink-soft);font-size:1.05rem}
+.loading::after{content:"";display:inline-block;width:1.5em;text-align:left;animation:dots 1.2s steps(4,end) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 @media (max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}.sec{grid-template-columns:minmax(0,1fr)}.sec__n{margin-bottom:.3rem}.choice{flex:1 1 auto}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -93,6 +96,7 @@ h1 em{font-style:italic}
   </header>
 
   <main>
+  <p class="loading" id="loading" role="status" hidden>Loading your details</p>
   <div id="reg-body">
     <div class="intro">
       <p class="label">One form per family</p>
@@ -225,7 +229,7 @@ h1 em{font-style:italic}
     <div class="grid">
       <div class="field"><label class="label">First name</label><input name="first_name" maxlength="60" required></div>
       <div class="field"><label class="label">Surname</label><input name="surname" maxlength="60" required></div>
-      <div class="field"><label class="label">Date of birth</label><input name="birth_date" type="date" min="2005-01-01" required></div>
+      <div class="field"><label class="label">Date of birth</label><input name="birth_date" inputmode="numeric" placeholder="DD/MM/YYYY" maxlength="10" autocomplete="off" data-date required></div>
       <div class="field"><label class="label">ID number</label><input name="id_number" inputmode="numeric" maxlength="20"></div>
       <div class="field"><label class="label">School</label><input name="school" maxlength="80"></div>
       <div class="field"><label class="label">Grade</label><input name="grade" maxlength="20"></div>
@@ -310,13 +314,20 @@ h1 em{font-style:italic}
   function prefill(){
     var t = code();
     if (!t) return;
+    /* the Sheet takes a few seconds to answer: say so instead of showing a form that looks empty.
+       After 10 seconds, or if the code is not known, the plain form is shown. */
+    var body = document.getElementById('reg-body'), loading = document.getElementById('loading'), shown = false;
+    function show(){ if (shown) return; shown = true; clearTimeout(timer); loading.hidden = true; body.hidden = false; }
+    body.hidden = true; loading.hidden = false;
+    var timer = setTimeout(show, 10000);
     post({ table: 'prefill', token: t }).then(function(j){
-      if (!j || j.ok !== true || !j.prefill) return;
+      if (shown || !j || j.ok !== true || !j.prefill) return show();
       var p = j.prefill, parts = String(p.parent_name || '').trim().split(/\s+/);
       setField('p1_first_name', parts[0] ? parts[0].charAt(0).toUpperCase() + parts[0].slice(1) : '');   /* 'sarah' becomes 'Sarah', as in the welcome email */ setField('p1_surname', parts.slice(1).join(' '));
       setField('p1_cell', p.whatsapp); setField('p1_email', p.email);
       if (p.children && p.children.length) { kidsBox.innerHTML = ''; kidCount = 0; p.children.slice(0, 20).forEach(addKid); }
       document.getElementById('intro-text').textContent = 'The details you gave us on the waitlist are already filled in. Please check them and add the rest.';
+      show();
     });
   }
 
@@ -326,11 +337,26 @@ h1 em{font-style:italic}
     p2.querySelectorAll('input').forEach(function(el){ if (el.type === 'radio') el.checked = false; else el.value = ''; });
   });
   document.getElementById('kid-add').addEventListener('click', function(){ var k = addKid(); k.querySelector('input').focus(); });
+  /* the slashes of the date type themselves */
+  form.addEventListener('input', function(e){
+    var el = e.target;
+    if (!el.hasAttribute || !el.hasAttribute('data-date')) return;
+    var d = el.value.replace(/\D/g, '').slice(0, 8);
+    el.value = d.slice(0, 2) + (d.length > 2 ? '/' + d.slice(2, 4) : '') + (d.length > 4 ? '/' + d.slice(4) : '');
+  });
   form.addEventListener('input', function(e){ var f = e.target.closest('.field'); if (f) f.classList.remove('is-bad', 'is-filled'); });
   form.addEventListener('change', function(e){ var f = e.target.closest('.field'); if (f) f.classList.remove('is-bad'); });
 
   function val(scope, name){ var el = scope.querySelector('[name="' + name + '"]'); return el ? el.value.trim() : ''; }
   function radio(scope, name){ var el = scope.querySelector('input[type=radio][name="' + name + '"]:checked'); return el ? el.value : ''; }
+  /* '04/03/2022' -> '2022-03-04', or '' when it is not a real date between 2005 and today */
+  function isoDate(v){
+    var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v.trim());
+    if (!m) return '';
+    var d = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1]));
+    if (d.getUTCFullYear() !== +m[3] || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[1] || +m[3] < 2005 || d.getTime() > Date.now()) return '';
+    return m[3] + '-' + m[2] + '-' + m[1];
+  }
   function phoneOk(v){ return v.replace(/\D/g, '').length >= 6; }
   function mailOk(v){ return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v); }
 
@@ -345,6 +371,7 @@ h1 em{font-style:italic}
       if (el && el.required && !el.value.trim()) return bad(f);
       if (el && el.value.trim() && el.type === 'tel' && !phoneOk(el.value)) return bad(f);
       if (el && el.value.trim() && el.type === 'email' && !mailOk(el.value)) return bad(f);
+      if (el && el.hasAttribute('data-date') && !isoDate(el.value)) return bad(f);
       if (f.hasAttribute('data-required') && !f.querySelector('input:checked')) return bad(f);
       if (f.hasAttribute('data-check') && !f.querySelector('input').checked) return bad(f);
     });
@@ -361,7 +388,7 @@ h1 em{font-style:italic}
       data.parent2 = { first_name: val(form, 'p2_first_name'), surname: val(form, 'p2_surname'), relationship: radio(form, 'p2_relationship'), cell: val(form, 'p2_cell'), email: val(form, 'p2_email') };
     data.gymnasts = Array.prototype.map.call(kidsBox.querySelectorAll('[data-kid]'), function(k){
       var g = {};
-      k.querySelectorAll('input,textarea').forEach(function(el){ if (el.type === 'radio') { if (el.checked) g[el.dataset.name] = el.value; } else g[el.dataset.name] = el.value.trim(); });
+      k.querySelectorAll('input,textarea').forEach(function(el){ if (el.type === 'radio') { if (el.checked) g[el.dataset.name] = el.value; } else g[el.dataset.name] = el.hasAttribute('data-date') ? isoDate(el.value) : el.value.trim(); });
       return g;
     });
     return data;
