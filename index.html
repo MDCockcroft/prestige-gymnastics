@@ -304,7 +304,7 @@ p{margin:0;text-wrap:pretty}
 /* pale metal tints break up the paper: silver behind the apparatus, a tinted block per level */
 :root{--tint-bronze:#EBE0D4;--tint-silver:#E7E9EB;--tint-gold:#EFE8D1;--tint-chalk:#ECECE8}
 .rotation{background:var(--tint-silver)}
-main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(20,20,19,.12)}
+.lead > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(20,20,19,.12)}
 
 /* phone pass (2026-12-01): bigger touch areas without moving anything, a readable hero line over the hall,
    medals in an even 3 + 2, and dialogs sized to the visible screen on phones with collapsing toolbars */
@@ -380,6 +380,7 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
 
 <main id="top">
 
+  <div class="lead">   <!-- the hero stays put only while the first section rides over it; after that it is gone, so it can never show behind a later section -->
   <section class="hero" aria-labelledby="brand">
     <picture class="hero__gym" aria-hidden="true"><source media="(max-width: 860px)" srcset="hall-tall.webp"><img src="hall-wide.webp" width="1672" height="941" alt="" decoding="async" fetchpriority="high"></picture>
     <div class="hero__inner">
@@ -413,6 +414,7 @@ main > .hero + *{box-shadow:0 -1px 0 rgba(20,20,19,.07),0 -28px 60px -28px rgba(
       <ul class="medals" aria-label="Medals"><li><span>Bars</span><strong>Gold</strong></li><li><span>Beam</span><strong>Gold</strong></li><li><span>Floor</span><strong>Silver</strong></li><li><span>Vault</span><strong>Bronze</strong></li><li><span>All-around</span><strong>Silver</strong></li></ul>
     </div>
   </section>
+  </div>
 
   <section class="rotation" aria-labelledby="rotation-title">
     <div class="rotation__lead">
