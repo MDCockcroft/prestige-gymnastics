@@ -87,6 +87,7 @@ h1 em{font-style:italic}
 .done strong{font-family:var(--display);font-weight:400;font-size:clamp(2.4rem,7vw,3.4rem);line-height:1.05}
 .done p{color:var(--ink-soft);max-width:40ch}
 .loading{padding:clamp(2rem,6vw,3.4rem) 0;color:var(--ink-soft);font-size:1.05rem}
+.nolink{padding:clamp(2rem,6vw,3.4rem) 0;font-size:1.05rem;max-width:34em}
 .loading::after{content:"";display:inline-block;width:1.5em;text-align:left;animation:dots 1.2s steps(4,end) infinite}
 @keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
@@ -103,6 +104,7 @@ h1 em{font-style:italic}
 
   <main>
   <p class="loading" id="loading" role="status" hidden>Loading your details</p>
+  <p class="nolink" id="nolink" hidden>This form opens from the link in your welcome email. Please use that link, or email <a class="link" href="mailto:admin@prestigegymnastics.co.za">admin@prestigegymnastics.co.za</a>.</p>
   <div id="reg-body">
     <div class="intro">
       <p class="label">One form per family</p>
@@ -320,10 +322,11 @@ h1 em{font-style:italic}
     el.value = value; el.closest('.field').classList.add('is-filled');
   }
 
+  function noLink(){ document.getElementById('loading').hidden = true; document.getElementById('reg-body').hidden = true; document.getElementById('nolink').hidden = false; }
   /* fill in what the family already typed on the waitlist form */
   function prefill(){
     var t = code();
-    if (!t) return;
+    if (!t) return noLink();   /* only a family with a link can register */
     /* the Sheet takes a few seconds to answer: say so instead of showing a form that looks empty.
        After 10 seconds, or if the code is not known, the plain form is shown. */
     var body = document.getElementById('reg-body'), loading = document.getElementById('loading'), shown = false;
@@ -331,6 +334,7 @@ h1 em{font-style:italic}
     body.hidden = true; loading.hidden = false;
     var timer = setTimeout(show, 10000);
     post({ table: 'prefill', token: t }).then(function(j){
+      if (!shown && j && j.ok === false && j.error === 'not found') { clearTimeout(timer); return noLink(); }
       if (shown || !j || j.ok !== true || !j.prefill) return show();
       var p = j.prefill, parts = String(p.parent_name || '').trim().split(/\s+/);
       setField('p1_first_name', parts[0] ? parts[0].charAt(0).toUpperCase() + parts[0].slice(1) : '');   /* 'sarah' becomes 'Sarah', as in the welcome email */ setField('p1_surname', parts.slice(1).join(' '));
@@ -455,6 +459,7 @@ h1 em{font-style:italic}
     post({ table: 'registration', token: code(), form: collect() }).then(function(j){
       if (j && j.ok === true && j.saved === 'registration') return finish();
       send.disabled = false; send.textContent = 'Send registration';
+      if (j && j.error === 'link') { err.textContent = 'This form opens from the link in your welcome email. Please use that link, or email admin@prestigegymnastics.co.za.'; err.hidden = false; return; }
       err.textContent = 'Something went wrong and your registration was not sent. Please try again, or email admin@prestigegymnastics.co.za.'; err.hidden = false;
     });
   });
