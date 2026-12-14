@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://prestigegymnastics.co.za/sitemap.xml
