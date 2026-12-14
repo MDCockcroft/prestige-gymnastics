@@ -277,6 +277,12 @@ p{margin:0;text-wrap:pretty}
 .privacy h2{font-size:clamp(1.9rem,4vw,2.4rem);margin-bottom:.8rem}
 .privacy h3{font:500 .72rem/1.4 var(--text);letter-spacing:.16em;text-transform:uppercase;margin:1.5rem 0 .45rem}
 .privacy__status{margin-bottom:1rem}
+.cookies{position:fixed;z-index:60;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.9rem 1.6rem;padding:1rem var(--gutter) calc(1rem + env(safe-area-inset-bottom));background:var(--paper);color:var(--ink);border-top:1px solid var(--rule-light);text-align:left}
+.cookies[hidden]{display:none}
+.cookies p{margin:0;max-width:34rem;font:400 .92rem/1.5 var(--text)}
+.cookies__actions{display:flex;gap:.6rem}
+.cookies .btn{min-height:44px;padding:.8em 1.4em;background:var(--ink);color:var(--paper)}
+.cookies .btn--quiet{background:transparent;color:var(--ink);border-color:var(--rule-light)}
 .privacy p{color:var(--ink-soft);margin:0 0 .8rem;max-width:62ch}
 .privacy form{margin-top:1.6rem}
 
@@ -529,6 +535,7 @@ p{margin:0;text-wrap:pretty}
   <p class="label foot__line"><a href="https://www.google.com/maps/search/?api=1&amp;query=25+26th+Street%2C+Menlo+Park%2C+Pretoria%2C+0081" target="_blank" rel="noopener">25 26th Street, Menlo Park, Pretoria</a><span class="foot__dot" aria-hidden="true"> · </span><span class="foot__open">Opening 2027</span></p>
   <nav class="foot__links" aria-label="Footer">
     <button class="foot__link" type="button" id="privacy-open" data-privacy-open>Privacy</button>
+    <button class="foot__link" type="button" data-cookies-open hidden>Cookies</button>
     <a class="foot__link" href="#top">Back to top</a>
   </nav>
   <p class="foot__copy">© 2026 Prestige Gymnastics</p>
@@ -582,6 +589,35 @@ p{margin:0;text-wrap:pretty}
   </div>
 </dialog>
 
+<div class="cookies" id="cookies" role="region" aria-label="Cookies" hidden>
+  <p>May we use a cookie to see which of our adverts bring people to this site? The site works the same either way.</p>
+  <div class="cookies__actions"><button class="btn btn--quiet" type="button" data-cookies="no">No thanks</button><button class="btn" type="button" data-cookies="yes">Allow</button></div>
+</div>
+<script>
+/* Cookie choice + Meta Pixel. Nothing is loaded, and no banner is shown, until PIXEL_ID is filled in.
+   The pixel loads only after the visitor chooses Allow; the choice is kept in this browser (localStorage). */
+(function(){
+  var PIXEL_ID = '1893126045192705';   /* Meta dataset 'Prestige Gymnastics website' */
+  var bar = document.getElementById('cookies'), link = document.querySelector('[data-cookies-open]'), KEY = 'prestige-cookies';
+  if (!PIXEL_ID || !bar || !/(^|\.)prestigegymnastics\.co\.za$/.test(location.hostname)) return;   /* live site only */
+  function get(){ try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function set(v){ try { localStorage.setItem(KEY, v); } catch (e) {} }
+  function load(){
+    if (window.fbq) return;
+    var n = window.fbq = function(){ n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
+    window._fbq = n; n.push = n; n.loaded = true; n.version = '2.0'; n.queue = [];
+    var t = document.createElement('script'); t.async = true; t.src = 'https://connect.facebook.net/en_US/fbevents.js'; document.head.appendChild(t);
+    fbq('init', PIXEL_ID); fbq('track', 'PageView');
+  }
+  if (link){ link.hidden = false; link.addEventListener('click', function(){ bar.hidden = false; }); }
+  bar.addEventListener('click', function(e){
+    var b = e.target.closest('[data-cookies]'); if (!b) return;
+    var was = get(); set(b.getAttribute('data-cookies')); bar.hidden = true;
+    if (get() === 'yes') load(); else if (was === 'yes') location.reload();   /* turning it off: reload so the tool is gone */
+  });
+  var c = get(); if (c === 'yes') load(); else if (c !== 'no') bar.hidden = false;
+})();
+</script>
 <dialog class="privacy" id="privacy" aria-labelledby="privacy-title">
   <h2 id="privacy-title">Privacy notice</h2>
   <p class="label privacy__status">Updated 14 December 2026</p>
@@ -606,7 +642,8 @@ p{margin:0;text-wrap:pretty}
   <h3>Your rights</h3>
   <p>You can ask to see the details we hold about you, to correct them or to have them deleted, and you can leave the waitlist at any time. To do so, email <a href="mailto:admin@prestigegymnastics.co.za">admin@prestigegymnastics.co.za</a>. If you are unhappy with how your information is handled, you can complain to the Information Regulator of South Africa at inforegulator.org.za.</p>
   <h3>This website</h3>
-  <p>The site does not use cookies or analytics. Its fonts and one script are loaded from Google and Cloudflare, which can see your device's internet address, as with any website.</p>
+  <p>The site's fonts and one script are loaded from Google and Cloudflare, which can see your device's internet address, as with any website.</p>
+  <p>Cookies: only if you choose "Allow", the site loads a measuring tool from Meta (the company behind Facebook and Instagram). It sets a cookie and tells Meta that you visited and whether you joined the waitlist, so that we can see which adverts work. It does not send what you type into the forms. If you choose "No thanks", nothing is loaded. You can change your choice at any time with the "Cookies" link at the foot of the page. The registration page never uses it.</p>
   <form method="dialog"><button class="btn" type="submit">Close</button></form>
 </dialog>
 
@@ -718,7 +755,7 @@ p{margin:0;text-wrap:pretty}
       err.hidden = true; btn.disabled = true; btn.textContent = 'Sending\u2026';
       deliver(entry).then(function(res){
         btn.disabled = false; btn.textContent = label;
-        if (res.ok) finish(); else err.hidden = false;
+        if (res.ok){ finish(); if (window.fbq) fbq('track', 'Lead'); } else err.hidden = false;
       });
     });
   });
@@ -820,6 +857,7 @@ p{margin:0;text-wrap:pretty}
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ ScrollTrigger.refresh(); });
   addEventListener('load', function(){ ScrollTrigger.refresh(); });
 })();
+
 </script>
 
 </body>
