@@ -748,7 +748,7 @@ p{margin:0;text-wrap:pretty}
       number(); k.querySelector('input').focus();
     });
     form._resetKids = function(){ allKids().forEach(function(k, i){ if (i) k.remove(); }); };
-    function finish(){ form.hidden = true; if (intro) intro.hidden = true; done.hidden = false; done.focus(); }   /* once they have signed up, only the thank-you is left */
+    function finish(){ form.hidden = true; if (intro) intro.hidden = true; done.hidden = false; done.focus({ preventScroll: true }); done.scrollIntoView({ block: 'center' }); }   /* once they have signed up, only the thank-you is left */
     form.addEventListener('submit', function(e){
       e.preventDefault();
       if (!form.reportValidity()) return;
