@@ -297,7 +297,7 @@ function fromDb(r) {
   const p = (pre) => reg && reg[pre + '_first_name'] ? { first: reg[pre + '_first_name'], surname: reg[pre + '_surname'] || '', relationship: reg[pre + '_relationship'] || '', cell: reg[pre + '_cell'] || '', email: reg[pre + '_email'] || '' } : null;
   return {
     id: r.id, ref: r.ref, token: r.token, received: r.created_at, parent_name: r.parent_name, whatsapp: r.whatsapp, email: r.email,
-    outcome: r.outcome, outcome_at: r.outcome_at, pending_note: r.pending_note || '', paid_at: r.paid_at, payment_email_at: r.payment_email_at, payment_reminder_at: r.payment_reminder_at,
+    outcome: r.outcome, outcome_at: r.outcome_at, pending_note: r.pending_note || '', paid_at: r.paid_at, payment_email_at: r.payment_email_at, payment_reminder_at: r.payment_reminder_at, register_reminder_at: r.register_reminder_at,
     children: (r.waitlist_children || []).map(c => ({ child_age: c.child_age, level: c.level || '', days: c.days || '' })),
     registration: reg ? {
       received: reg.received_at,
@@ -596,7 +596,7 @@ function familyCard(f) {
   let line = girlsLine(f), when = '';
   if (st === 'call') { if (f.outcome === 'pending') { line = 'Was pending: ' + f.pending_note; when = '7 days are up'; } else when = f.registration ? 'registered' : ago(f.received); }
   if (st === 'pending') { line = f.pending_note; when = 'back ' + f1.format(new Date(new Date(f.outcome_at).getTime() + PENDING_DAYS * DAY)); }
-  if (st === 'register') when = 'approved ' + ago(f.outcome_at);
+  if (st === 'register') when = f.register_reminder_at ? 'reminder sent ' + short(f.register_reminder_at) : 'approved ' + ago(f.outcome_at);
   if (st === 'pay') when = f.payment_reminder_at ? 'needs a nudge' : f.payment_email_at ? 'email sent ' + short(f.payment_email_at) : termFee(f);
   if (st === 'paid') when = 'paid ' + short(f.paid_at);
   if (st === 'declined') when = short(f.outcome_at);
@@ -627,7 +627,7 @@ function family(id) {
   const lead = {
     call: f.outcome === 'pending' ? 'Pending for ' + daysSince(f.outcome_at) + ' days. Call again.' : r ? 'Registered. Not called yet.' : 'Signed up ' + ago(f.received) + '. Not called yet.',
     pending: 'Pending until ' + f2.format(new Date(new Date(f.outcome_at).getTime() + PENDING_DAYS * DAY)) + '.',
-    register: 'Approved. Waiting for the registration form.',
+    register: 'Approved. Waiting for the registration form.' + (f.register_reminder_at ? ' Reminder emailed ' + short(f.register_reminder_at) + '.' : ''),
     pay: 'Approved and registered. Waiting for payment.',
     paid: 'Paid on ' + short(f.paid_at) + '. A member.',
     declined: 'Declined on ' + short(f.outcome_at) + '.',
@@ -716,7 +716,7 @@ function klass(d, group) {
   const rec = store.att()[d + '|' + group];
   if (!ticked || ticked.key !== d + '|' + group) ticked = { key: d + '|' + group, set: new Set(rec ? rec.present : []) };
   const future = d > today();
-  let h = '<p class="lead">' + (future ? exp.length + ' girls expected.' : rec ? 'Saved by ' + esc(rec.by) + ' at ' + esc(f4.format(new Date(rec.saved_at))) + '. Tap to change.' : 'Tap each girl who is here.') + '</p>';
+  let h = '<p class="lead">' + (future ? exp.length + (exp.length === 1 ? ' girl' : ' girls') + ' expected.' : rec ? 'Saved by ' + esc(rec.by) + ' at ' + esc(f4.format(new Date(rec.saved_at))) + '. Tap to change.' : 'Tap each girl who is here.') + '</p>';
   h += exp.length ? exp.map(m => '<button type="button" class="row" data-tick="' + m.gid + '" aria-pressed="' + ticked.set.has(m.gid) + '"' + (future ? ' disabled' : '') + '>' +
     (future ? '' : '<span class="tick">' + ICON.tick + '</span>') + '<span class="main"><span class="name" style="display:block">' + esc(m.first + ' ' + m.surname) + '</span>' +
     (flagged(m) ? '<span class="line" style="display:block;color:var(--wait)">Missed her last ' + attendance(m).inARow + ' classes</span>' : '') +
@@ -731,7 +731,7 @@ function klass(d, group) {
 function membersView() {
   $('#bar').classList.remove('hidden');
   const ms = members().sort((a, b) => (flagged(b) - flagged(a)) || a.first.localeCompare(b.first));
-  header('Members', ms.length + ' girls');
+  header('Members', ms.length + (ms.length === 1 ? ' girl' : ' girls'));
   const card = m => { const a = attendance(m), bad = a.inARow >= 2; return '<button type="button" class="card" data-go="member/' + m.gid + '">' + thumb(initials(m.first + ' ' + m.surname), bad ? 'missed' : 'paid') +
     '<span class="main"><span class="meta" style="color:var(--st-' + (bad ? 'missed' : 'paid') + ')">' + (bad ? 'Missed her last ' + a.inARow : a.total ? a.here + ' of ' + a.total + ' classes' : 'No classes yet') + '</span><span class="name">' + esc(m.first + ' ' + m.surname) + '</span>' +
     (a.total ? dots(a.seq, 12) : '') + '</span></button>'; };
