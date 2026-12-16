@@ -539,8 +539,11 @@ function home() {
     '<span class="main"><span class="name">' + label + '</span><span class="line">' + sub + '</span></span></button>';
   $('#view').innerHTML = '<div class="today-head"><span class="avatar">' + (me === 'Michael' ? 'MC' : 'LC') + '</span><img src="logo-ink.png" alt="Prestige Gymnastics"></div>' +
     '<div class="greet"><b>' + hello + ', ' + me + '</b><span>' + f3.format(new Date()) + '</span></div>' +
-    (next ? '<button type="button" class="hero" data-go="class/' + next.date + '/' + encodeURIComponent(next.group) + '"><small>Next class</small><b>' + esc(next.group) + '</b>' +
-      '<span>' + esc(dayLabel(next.date)) + ' · ' + esc(next.time) + '</span><em>Take attendance</em></button>' : '') +
+    (next && next.date === today()
+      ? '<button type="button" class="hero" data-go="class/' + next.date + '/' + encodeURIComponent(next.group) + '"><small>Next class</small><b>' + esc(next.group) + '</b>' +
+        '<span>Today · ' + esc(next.time) + '</span><em>Take attendance</em></button>'
+      : '<button type="button" class="hero" data-go="classes"><small>Today</small><b>' + ((CLASS_DAYS[weekday(today())] && (TEST || today() >= CLASSES_START)) ? 'Classes done for today' : 'No class today') + '</b>' +
+        (next ? '<span>Next class: ' + esc(dayLabel(next.date)) + ' · ' + esc(next.group) + ' · ' + esc(next.time.slice(0, 5)) + '</span>' : '') + '</button>') +
     '<div class="group-title">To do</div>' +
     stat('reg/call', '--st-call', 'Needs a call', 'New sign-ups and Pending families', count('call')) +
     stat('reg/register', '--st-register', 'Waiting for registration', 'Approved, form not in yet', count('register')) +
