@@ -177,9 +177,13 @@
   body.detail-class .tabbar { display: none; }
 
   /* Sign in */
-  .login { position: fixed; inset: 0; z-index: 40; background: #fff; padding: calc(var(--top) + 60px) 28px 40px; max-width: 480px; margin: 0 auto; }
-  .login img { height: 34px; width: auto; display: block; }
-  .login h1 { font: 500 2.1rem/1.15 var(--font); letter-spacing: -.02em; margin: 40px 0 26px; }
+  .login { position: fixed; inset: 0; z-index: 40; background: #fff; padding: calc(var(--top) + 24px) 28px calc(var(--bottom) + 24px);
+    display: flex; flex-direction: column; justify-content: center; }
+  .login > * { width: 100%; max-width: 400px; margin-left: auto; margin-right: auto; }
+  .login img { width: 190px; max-width: 60%; height: auto; display: block; margin-bottom: 6px; }
+  .login .rule { width: 40px; height: 2px; background: var(--ink); margin: 26px auto 26px; }
+  .login h1 { font: 500 1.5rem/1.2 var(--font); letter-spacing: -.01em; margin: 0 0 24px; text-align: center; }
+  .login .login-foot { text-align: center; color: var(--soft); font-size: .82rem; margin-top: 22px; }
   .login label { display: block; font: 500 .9rem var(--font); color: var(--soft); margin-bottom: 16px; }
   .login input { display: block; width: 100%; margin-top: 6px; padding: 15px 16px; border-radius: 10px; border: 1.5px solid #CACACB; font-size: 17px; color: var(--ink); background: #fff; }
   .login input:focus { outline: none; border-color: var(--ink); }
@@ -231,6 +235,7 @@
 
 <section id="login" class="login hidden" aria-label="Sign in">
   <img src="logo-ink.png" alt="Prestige Gymnastics">
+  <div class="rule" aria-hidden="true"></div>
   <h1>Sign in</h1>
   <form id="login-form" novalidate>
     <label>Email<input id="login-email" type="email" autocomplete="username" inputmode="email" required></label>
@@ -238,6 +243,7 @@
     <p class="login-err hidden" id="login-err"></p>
     <button type="submit" class="btn dark" id="login-btn">Sign in</button>
   </form>
+  <p class="login-foot">For Prestige Gymnastics staff only</p>
 </section>
 <div class="loading hidden" id="loading">Loading…</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
