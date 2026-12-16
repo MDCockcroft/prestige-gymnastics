@@ -11,6 +11,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Prestige club</title>
+<link rel="preconnect" href="https://ueeprezzgbkgfycdkhno.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://ueeprezzgbkgfycdkhno.supabase.co">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -189,7 +191,11 @@
   .login input:focus { outline: none; border-color: var(--ink); }
   .login .btn { margin-top: 10px; }
   .login-err { color: var(--st-missed); font-size: .92rem; margin: 0 0 10px; }
-  .loading { position: fixed; inset: 0; z-index: 35; background: #fff; display: grid; place-items: center; color: var(--soft); }
+  .loading { position: fixed; inset: 0; z-index: 35; background: #fff; display: grid; place-items: center; color: var(--soft); text-align: center; }
+  .loading img { width: 150px; height: auto; display: block; margin: 0 auto 22px; }
+  .loading-bar { width: 120px; height: 2px; background: #EEE; margin: 0 auto; overflow: hidden; border-radius: 2px; }
+  .loading-bar i { display: block; width: 40%; height: 100%; background: var(--ink); animation: slide 1s ease-in-out infinite; }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
   .avatar { cursor: pointer; }
 
   /* Confirm step (inline) + toast */
@@ -245,7 +251,7 @@
   </form>
   <p class="login-foot">For Prestige Gymnastics staff only</p>
 </section>
-<div class="loading hidden" id="loading">Loading…</div>
+<div class="loading hidden" id="loading"><div><img src="logo-ink.png" alt="Prestige Gymnastics"><div class="loading-bar"><i></i></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 'use strict';
@@ -305,7 +311,12 @@ function fromDb(r) {
     notes: (r.notes || []).sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).map(n => ({ id: n.id, at: n.created_at, by: nameOf(n.by_email), text: n.body, kind: n.kind })),
   };
 }
-async function loadAll() {
+let loading = null, loadedAt = 0, signedIn = false;
+function loadAll() {   // one load at a time: a second call waits for the one already running
+  if (!loading) loading = loadAllNow().then(() => { loadedAt = Date.now(); }).finally(() => { loading = null; });
+  return loading;
+}
+async function loadAllNow() {
   const [f, a] = await Promise.all([
     sb.from('families').select('*, waitlist_children(*), registrations(*), gymnasts(*), notes(*)').order('created_at'),
     sb.from('class_sessions').select('*, attendance(*)'),
@@ -798,6 +809,7 @@ async function start() {
 }
 async function enter(session) {
   setMe(session.user.email);
+  signedIn = true;
   try { await loadAll(); } catch (err) { console.error(err); return showLogin('This login has no access to the club app.'); }
   $('#login').classList.add('hidden'); $('#loading').classList.add('hidden');
   render();
@@ -815,10 +827,10 @@ $('#login-form').addEventListener('submit', async e => {
 });
 document.addEventListener('click', async e => {
   if (!e.target.closest('.avatar') || TEST) return;
-  if (confirm('Sign out of the club app?')) { await sb.auth.signOut(); CACHE = { fams: [], att: {} }; location.hash = 'home'; showLogin(); }
+  if (confirm('Sign out of the club app?')) { signedIn = false; await sb.auth.signOut(); CACHE = { fams: [], att: {} }; location.hash = 'home'; showLogin(); }
 });
 document.addEventListener('visibilitychange', async () => {   // fresh data when the app comes back to the front
-  if (document.visibilityState !== 'visible' || TEST || !sb) return;
+  if (document.visibilityState !== 'visible' || TEST || !sb || !signedIn || Date.now() - loadedAt < 30000) return;
   const page = (location.hash.slice(1) || 'home').split('/')[0];
   if (['family', 'class'].includes(page)) return;   // never redraw under someone's fingers
   try { await loadAll(); render(); } catch (err) {}
