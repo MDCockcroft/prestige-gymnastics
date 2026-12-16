@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Prestige">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Prestige club</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FFFFFF; --card: #FFFFFF; --ink: #111111; --soft: #707072; --faint: #A6A6A8; --line: #E5E5E5; --night: #111111; --fill: #F5F5F5;
+    --gold: #B07A16; --gold-soft: #F6EEDD;
+    /* One colour per stage, used the same way everywhere */
+    --st-call: #B07A16; --st-pending: #7A5A8C; --st-register: #2E6B70; --st-pay: #B3532D; --st-paid: #3B7150; --st-declined: #8A847D; --st-class: #34405A; --st-missed: #B3363B;
+    --reg: var(--st-call); --reg-soft: #F6EEDD; --pay: var(--st-pay); --pay-soft: #F6E7E0; --cls: var(--st-class); --cls-soft: #E9ECF2; --mem: var(--st-paid); --mem-soft: #E6EFE9;
+    --accent: var(--ink); --accent-soft: var(--fill);
+    --ok: #3B7150; --ok-bg: #E6EFE9; --wait: #B07A16; --wait-bg: #F6EEDD; --no: #B3363B; --no-bg: #F7E4E4; --grey-bg: var(--fill);
+    --font: "Inter", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+    --head: var(--font);
+    --top: env(safe-area-inset-top, 0px); --bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.45 var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -.005em; }
+  button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+  button { cursor: pointer; }
+  a { color: inherit; }
+  .hidden { display: none !important; }
+  .chip { display: none !important; }
+
+  header.bar { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.96); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    padding: calc(var(--top) + 10px) 20px 10px; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+  header.bar.lined { border-bottom: 1px solid var(--line); }
+  header.bar h1 { font: 500 1.15rem/1.2 var(--font); margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  header.bar .sub { display: block; font: 400 .85rem var(--font); color: var(--soft); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header.bar.big { padding-top: calc(var(--top) + 14px); position: relative; }
+  header.bar.big h1 { order: 3; flex: 0 0 100%; font: 500 2.1rem/1.15 var(--font); letter-spacing: -.02em; margin-top: 14px; white-space: normal; }
+  header.bar.big .sub { font-size: .95rem; margin-top: 4px; }
+  .avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #E5E5E5; color: #8D8D8F; display: grid; place-items: center; font: 500 .92rem var(--font); }
+  header.bar:not(.big) .avatar { display: none; }
+  .spacer { flex: 1; }
+  header.bar:not(.big) .spacer { display: none; }
+  .icon-btn { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; background: transparent; display: grid; place-items: center; padding: 0; }
+  .icon-btn svg { width: 24px; height: 24px; }
+
+  main { padding: 4px 20px calc(170px + var(--bottom)); max-width: 640px; margin: 0 auto; }
+
+  /* Today */
+  .today-head { padding: calc(var(--top) + 14px) 0 0; display: flex; align-items: center; justify-content: space-between; }
+  .today-head img { height: 26px; width: auto; }
+  .greet { padding: 22px 0 4px; }
+  .greet b { display: block; font: 500 2.1rem/1.15 var(--font); letter-spacing: -.02em; }
+  .greet span { display: block; margin-top: 4px; color: var(--soft); font-size: .95rem; }
+  .hero { display: block; width: 100%; text-align: left; margin: 24px 0 10px; padding: 22px 20px; border: 0; border-radius: 14px; background: var(--ink); color: #fff; }
+  .hero small { display: block; font: 500 .82rem var(--font); color: rgba(255,255,255,.65); }
+  .hero b { display: block; font: 500 1.6rem/1.15 var(--font); margin-top: 6px; letter-spacing: -.015em; }
+  .hero span { display: block; margin-top: 4px; color: rgba(255,255,255,.75); font-size: .95rem; }
+  .hero em { display: inline-block; margin-top: 18px; font: 500 .92rem var(--font); font-style: normal; background: #fff; color: var(--ink); padding: 11px 20px; border-radius: 99px; }
+  .stat { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; background: transparent; border: 0; padding: 10px 0; }
+  .stat .main { flex: 1; font-weight: 500; }
+  .stat .main small { display: block; font-weight: 400; color: var(--soft); font-size: .9rem; margin-top: 1px; }
+  .stat .n { font: 500 1.4rem var(--font); }
+
+  /* Section titles (sentence case, like Nike) */
+  .group-title { font: 500 1.35rem/1.2 var(--font); letter-spacing: -.015em; color: var(--ink); margin: 30px 0 8px; }
+  .group-title.flag { color: var(--st-missed); }
+  .empty { color: var(--soft); padding: 26px 0; font-size: .95rem; }
+
+  /* Filter chips (Registrations) */
+  .segs { display: flex; gap: 8px; overflow-x: auto; margin: 2px -20px 12px; padding: 4px 20px; scrollbar-width: none; }
+  .segs::-webkit-scrollbar { display: none; }
+  .seg { flex: none; display: flex; align-items: center; gap: 8px; border: 0; border-radius: 99px; background: var(--fill); padding: 10px 16px; white-space: nowrap; }
+  .seg b { font: 600 .95rem var(--font); color: var(--c); }
+  .seg span { font: 500 .92rem var(--font); }
+  .seg[aria-pressed="true"] { background: var(--c); color: #fff; }
+  .seg[aria-pressed="true"] b { color: #fff; }
+
+  /* Rows with a square thumbnail */
+  .card, .row { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--line); padding: 14px 0; margin: 0; }
+  .card:active, .row:active { opacity: .6; }
+  .thumb { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font: 600 1rem var(--font); letter-spacing: .02em; position: relative;
+    color: var(--c); background: color-mix(in srgb, var(--c) 14%, #fff); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 35%, #fff); }
+  .thumb small { color: var(--c); }
+  .thumb small { display: block; font-size: .72rem; opacity: .8; text-align: center; margin-top: -2px; }
+  .card .main, .row .main { flex: 1; min-width: 0; }
+  .meta { display: block; font: 500 .85rem var(--font); margin-bottom: 2px; }
+  .card .name, .row .name { display: block; font-weight: 500; font-size: 1.05rem; line-height: 1.3; }
+  .card .line, .row .line { display: block; color: var(--soft); font-size: .95rem; margin-top: 2px; }
+  .line.flag { color: var(--no) !important; }
+  .line.wait { color: var(--wait) !important; }
+  .pill { flex: none; font: 500 .8rem var(--font); padding: 5px 10px; border-radius: 99px; background: var(--fill); color: var(--soft); white-space: nowrap; }
+  .pill[class*="st-"], .status[class*="st-"] { color: #fff; }
+  .st-call { background: var(--st-call) !important; } .st-pending { background: var(--st-pending) !important; } .st-register { background: var(--st-register) !important; }
+  .st-pay { background: var(--st-pay) !important; } .st-paid { background: var(--st-paid) !important; } .st-declined { background: var(--st-declined) !important; }
+  .st-class { background: var(--st-class) !important; } .st-missed { background: var(--st-missed) !important; }
+  .chev { display: none; }
+
+  /* Detail pages */
+  .lead { font-size: 1rem; margin: 4px 0 14px; color: var(--soft); }
+  .status { display: inline-block; font: 500 .88rem var(--font); padding: 8px 14px; border-radius: 99px; margin: 14px 0 18px; }
+  .status.ok { background: var(--ok-bg); color: var(--ok); } .status.wait { background: var(--wait-bg); color: var(--wait); } .status.no { background: var(--no-bg); color: var(--no); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: 99px; border: 1.5px solid #CACACB;
+    background: transparent; font: 500 .98rem var(--font); text-decoration: none; padding: 0 16px; width: 100%; }
+  .btn.dark { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .btn.wa { border-color: #CACACB; }
+  .btn svg { width: 19px; height: 19px; }
+  .three .btn { padding: 0 6px; font-size: .92rem; }
+  .three .btn.on.approved { background: var(--st-paid); border-color: var(--st-paid); color: #fff; }
+  .three .btn.on.pending { background: var(--st-pending); border-color: var(--st-pending); color: #fff; }
+  .three .btn.on.declined { background: var(--st-declined); border-color: var(--st-declined); color: #fff; }
+  .box { background: var(--card); border: 0; padding: 0; margin: 0 0 26px; }
+  .box h2 { font: 500 1.35rem/1.2 var(--font); letter-spacing: -.015em; margin: 0 0 12px; }
+  .girl + .girl { margin-top: 14px; }
+  .girl b { font-weight: 500; }
+  .girl div { color: var(--soft); font-size: .95rem; }
+  .girl .medical { color: var(--no); }
+  .medical { background: var(--no-bg); color: var(--no); border-radius: 10px; padding: 10px 14px; margin-top: 10px; font-size: .92rem; }
+  details.box { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: -1px; }
+  details.box summary { list-style: none; padding: 20px 0; display: flex; align-items: center; font: 500 1.05rem var(--font); cursor: pointer; }
+  details.box summary::-webkit-details-marker { display: none; }
+  details.box summary::after { content: ""; margin-left: auto; width: 9px; height: 9px; border-right: 1.8px solid var(--ink); border-bottom: 1.8px solid var(--ink); transform: rotate(45deg); transition: transform .2s; }
+  details.box[open] summary::after { transform: rotate(-135deg); }
+  details.box .in { padding: 0 0 20px; }
+  details.box + :not(details) { margin-top: 26px; }
+  dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 7px 16px; font-size: .95rem; }
+  dt { color: var(--soft); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  h3 { font-size: 1rem; font-weight: 500; margin: 18px 0 6px; }
+  h3:first-child { margin-top: 0; }
+  .linkish { background: none; border: 0; padding: 0; text-decoration: underline; color: var(--soft); font-size: .92rem; }
+  textarea { width: 100%; min-height: 96px; border-radius: 10px; border: 1.5px solid #CACACB; padding: 12px 14px; background: #fff; resize: vertical; font-size: 16px; }
+  .log { list-style: none; margin: 14px 0 0; padding: 0; }
+  .log li { padding: 12px 0; border-top: 1px solid var(--line); font-size: .95rem; }
+  .log li small { display: block; color: var(--soft); font-size: .8rem; }
+  .log li.event { color: var(--soft); }
+  .search { width: 100%; padding: 13px 18px 13px 46px; border-radius: 99px; border: 0; background: var(--fill) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%23707072" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>') 16px center / 20px no-repeat; font-size: 17px; margin: 6px 0 12px; }
+
+  /* Attendance */
+  .big { display: flex; align-items: baseline; gap: 8px; }
+  .big b { font: 500 2.6rem/1 var(--font); letter-spacing: -.02em; }
+  .big span { color: var(--soft); }
+  .dots { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+  .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--st-paid); }
+  .dots i.x { background: var(--st-missed); }
+  .dots.big-dots { gap: 7px; margin-top: 16px; }
+  .dots.big-dots i { width: 20px; height: 20px; }
+  .legend { display: flex; gap: 18px; color: var(--soft); font-size: .85rem; margin-top: 12px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--st-paid); margin-right: 6px; }
+  .legend i.x { background: var(--st-missed); }
+  .missed { list-style: none; margin: 0; padding: 0; }
+  .missed li { padding: 11px 0; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
+  .missed li::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--st-missed); flex: none; }
+  .missed li:first-child { border-top: 0; }
+  .tick { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1.8px solid #CACACB; display: grid; place-items: center; }
+  .tick svg { width: 16px; height: 16px; opacity: 0; }
+  .row { border-bottom: 1px solid var(--line); padding: 16px 0; }
+  .row[aria-pressed="true"] .tick { background: var(--st-paid); border-color: var(--st-paid); color: #fff; }
+  .row[aria-pressed="true"] .tick svg { opacity: 1; }
+  .sticky-save { position: sticky; bottom: calc(96px + var(--bottom)); margin-top: 18px; }
+
+  /* Bottom tab bar */
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: grid; grid-template-columns: repeat(5, 1fr);
+    background: rgba(255,255,255,.97); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding: 10px 2px calc(8px + var(--bottom)); }
+  .tabbar button { background: none; border: 0; padding: 2px 0; display: flex; flex-direction: column; align-items: center; gap: 5px; color: #8D8D8F; font: 400 .66rem var(--font); }
+  .tabbar .ti svg { width: 26px; height: 26px; stroke-width: 1.5; }
+  .tabbar button.on { color: var(--ink); }
+  .tabbar button.on .ti svg { stroke-width: 2; }
+  body.detail-class .tabbar { display: none; }
+
+  /* Sign in */
+  .login { position: fixed; inset: 0; z-index: 40; background: #fff; padding: calc(var(--top) + 60px) 28px 40px; max-width: 480px; margin: 0 auto; }
+  .login img { height: 34px; width: auto; display: block; }
+  .login h1 { font: 500 2.1rem/1.15 var(--font); letter-spacing: -.02em; margin: 40px 0 26px; }
+  .login label { display: block; font: 500 .9rem var(--font); color: var(--soft); margin-bottom: 16px; }
+  .login input { display: block; width: 100%; margin-top: 6px; padding: 15px 16px; border-radius: 10px; border: 1.5px solid #CACACB; font-size: 17px; color: var(--ink); background: #fff; }
+  .login input:focus { outline: none; border-color: var(--ink); }
+  .login .btn { margin-top: 10px; }
+  .login-err { color: var(--st-missed); font-size: .92rem; margin: 0 0 10px; }
+  .loading { position: fixed; inset: 0; z-index: 35; background: #fff; display: grid; place-items: center; color: var(--soft); }
+  .avatar { cursor: pointer; }
+
+  /* Confirm step (inline) + toast */
+  .scrim, .sheet { display: none; }
+  .confirm:empty { display: none; }
+  .confirm { margin-top: 14px; padding: 18px; border-radius: 14px; background: var(--fill); }
+  .confirm h2 { font: 500 1.15rem var(--font); letter-spacing: -.01em; margin: 0 0 4px; }
+  .confirm p { margin: 0 0 12px; color: var(--soft); font-size: .95rem; }
+  .confirm .two { margin: 12px 0 0; }
+  .confirm .err { color: var(--no); font-size: .9rem; margin-top: 6px; }
+  .toast { position: fixed; left: 50%; bottom: calc(150px + var(--bottom)); z-index: 30; transform: translate(-50%, 20px); opacity: 0; background: var(--ink);
+    color: #fff; padding: 12px 20px; border-radius: 99px; font: 500 .92rem var(--font); transition: all .2s; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (display-mode: standalone) { main { padding-bottom: calc(110px + var(--bottom)); } .sticky-save { bottom: calc(14px + var(--bottom)); } .toast { bottom: calc(100px + var(--bottom)); } }
+</style>
+</head>
+<body>
+
+<header class="bar" id="bar">
+  <button class="icon-btn hidden" id="back" type="button" aria-label="Back">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+  </button>
+  <span class="avatar" aria-hidden="true">LC</span>
+  <span class="chip hidden" id="chip"></span>
+  <h1 id="title"></h1>
+  <span class="spacer"></span>
+  <button class="icon-btn hidden" id="search-btn" type="button" aria-label="Search all families">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+  </button>
+</header>
+<main id="view"></main>
+<nav class="tabbar" id="tabbar" aria-label="Sections">
+  <button type="button" data-tab="home"><span class="ti" data-icon="home"></span><span>Today</span></button>
+  <button type="button" data-tab="reg/call"><span class="ti" data-icon="reg"></span><span>Registrations</span></button>
+  <button type="button" data-tab="pay"><span class="ti" data-icon="pay"></span><span>Payments</span></button>
+  <button type="button" data-tab="classes"><span class="ti" data-icon="cls"></span><span>Classes</span></button>
+  <button type="button" data-tab="members"><span class="ti" data-icon="mem"></span><span>Members</span></button>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<section id="login" class="login hidden" aria-label="Sign in">
+  <img src="logo-ink.png" alt="Prestige Gymnastics">
+  <h1>Sign in</h1>
+  <form id="login-form" novalidate>
+    <label>Email<input id="login-email" type="email" autocomplete="username" inputmode="email" required></label>
+    <label>Password<input id="login-pass" type="password" autocomplete="current-password" required></label>
+    <p class="login-err hidden" id="login-err"></p>
+    <button type="submit" class="btn dark" id="login-btn">Sign in</button>
+  </form>
+</section>
+<div class="loading hidden" id="loading">Loading…</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+'use strict';
+
+/* ================= Club facts (from the website and the 2027 Terms) ================= */
+const GROUPS = [
+  { name: 'Ages 3 to 4', time: '14:00 to 14:45' },
+  { name: 'Ages 5 to 7', time: '15:00 to 16:00' },
+  { name: 'Ages 8 and up', time: '16:30 to 17:30' },
+];
+const CLASS_DAYS = { 1: 'Mondays', 3: 'Wednesdays' };             // weekday number → the word the forms use
+const FEES = {                                                     // [one day a week, two days a week]
+  'Ages 3 to 4': [{ full: 1650, inst: 600 }, { full: 2400, inst: 850 }],
+  'Ages 5 to 7': [{ full: 1800, inst: 670 }, { full: 2500, inst: 900 }],
+  'Ages 8 and up': [{ full: 1800, inst: 670 }, { full: 2500, inst: 900 }],
+};
+const PENDING_DAYS = 7;
+const CLASSES_START = '2027-01-18';   // first class (Michael, 16 Dec 2026); test mode ignores it
+const DAY = 86400000;
+
+/* ================= Data (test version: this browser only) =================
+   The real version swaps these two stores for the club's database; the screens stay the same. */
+const FKEY = 'prestige-club-test-v2', AKEY = 'prestige-club-attendance-v2';
+let me = 'Lisa', myEmail = '';
+const TEST = /[?&]test\b/.test(location.search);
+const SUPABASE_URL = 'https://ueeprezzgbkgfycdkhno.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_5zn9W64HvoBdS9GyQg43Yw_su6KlZey';   // public by design; the database rules do the protecting
+const NAMES = { 'lisa@prestigegymnastics.co.za': 'Lisa', 'admin@prestigegymnastics.co.za': 'Michael' };
+const nameOf = email => NAMES[String(email || '').toLowerCase()] || String(email || '').split('@')[0] || 'System';
+const testStore = {
+  all() { const raw = localStorage.getItem(FKEY); if (raw) try { return JSON.parse(raw); } catch (e) {} seed(); return JSON.parse(localStorage.getItem(FKEY)); },
+  get(id) { return store.all().find(f => f.id === id); },
+  save(f) { const l = store.all(); l[l.findIndex(x => x.id === f.id)] = f; localStorage.setItem(FKEY, JSON.stringify(l)); },
+  att() { store.all(); try { return JSON.parse(localStorage.getItem(AKEY)) || {}; } catch (e) { return {}; } },
+  saveAtt(key, rec) { const a = store.att(); a[key] = rec; localStorage.setItem(AKEY, JSON.stringify(a)); },
+  reset() { localStorage.removeItem(FKEY); localStorage.removeItem(AKEY); },
+};
+
+/* ---------- Real data, through the locked database ---------- */
+let sb = null, CACHE = { fams: [], att: {} };
+function fromDb(r) {
+  const reg = (r.registrations || []).sort((a, b) => new Date(b.received_at) - new Date(a.received_at))[0];
+  const p = (pre) => reg && reg[pre + '_first_name'] ? { first: reg[pre + '_first_name'], surname: reg[pre + '_surname'] || '', relationship: reg[pre + '_relationship'] || '', cell: reg[pre + '_cell'] || '', email: reg[pre + '_email'] || '' } : null;
+  return {
+    id: r.id, ref: r.ref, token: r.token, received: r.created_at, parent_name: r.parent_name, whatsapp: r.whatsapp, email: r.email,
+    outcome: r.outcome, outcome_at: r.outcome_at, pending_note: r.pending_note || '', paid_at: r.paid_at, payment_email_at: r.payment_email_at, payment_reminder_at: r.payment_reminder_at,
+    children: (r.waitlist_children || []).map(c => ({ child_age: c.child_age, level: c.level || '', days: c.days || '' })),
+    registration: reg ? {
+      received: reg.received_at,
+      gymnasts: (r.gymnasts || []).map(g => ({ id: g.id, first: g.first_name, surname: g.surname, birth_date: g.birth_date || '', id_number: g.id_number || '', school: g.school || '',
+        grade: g.grade || '', class: g.class_group || '', days: g.days || '', level: g.level || '', medical: g.medical || '' })),
+      p1: p('p1'), p2: p('p2'),
+      address: { street: reg.street || '', suburb: reg.suburb || '', city: reg.city || '', postal: reg.postal_code || '' },
+      emergency: { name: reg.emergency_name || '', relationship: reg.emergency_relationship || '', cell: reg.emergency_cell || '' },
+      payment: reg.payment || '', heard: reg.heard || '', referred_by: reg.referred_by || '', comments: reg.comments || '', record: reg.record_url || '',
+    } : null,
+    notes: (r.notes || []).sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).map(n => ({ id: n.id, at: n.created_at, by: nameOf(n.by_email), text: n.body, kind: n.kind })),
+  };
+}
+async function loadAll() {
+  const [f, a] = await Promise.all([
+    sb.from('families').select('*, waitlist_children(*), registrations(*), gymnasts(*), notes(*)').order('created_at'),
+    sb.from('class_sessions').select('*, attendance(*)'),
+  ]);
+  if (f.error || a.error) throw (f.error || a.error);
+  CACHE.fams = f.data.map(fromDb);
+  CACHE.att = {};
+  a.data.forEach(sx => { CACHE.att[sx.class_date + '|' + sx.class_group] = { present: sx.attendance.filter(x => x.present).map(x => x.gymnast_id), saved_at: sx.saved_at, by: nameOf(sx.saved_by) }; });
+}
+function failed(err) { console.error(err); toast('Not saved. Check your connection.'); loadAll().then(render).catch(() => {}); }
+const dbStore = {
+  all() { return CACHE.fams; },
+  get(id) { return CACHE.fams.find(f => f.id === id); },
+  save(f) {
+    (async () => {
+      const u = await sb.from('families').update({ outcome: f.outcome, outcome_at: f.outcome_at, pending_note: f.pending_note || '', paid_at: f.paid_at }).eq('id', f.id).select('id');
+      if (u.error || !u.data.length) throw (u.error || new Error('not saved'));
+      const fresh = f.notes.filter(n => !n.id);
+      if (fresh.length) {
+        const n = await sb.from('notes').insert(fresh.slice().reverse().map(x => ({ family_id: f.id, kind: x.kind, body: x.text }))).select('id');
+        if (n.error) throw n.error;
+        fresh.slice().reverse().forEach((x, i) => { x.id = n.data[i].id; });
+      }
+    })().catch(failed);
+  },
+  att() { return CACHE.att; },
+  saveAtt(key, rec, expected) {
+    CACHE.att[key] = rec;
+    (async () => {
+      const [d, g] = key.split('|');
+      const sx = await sb.from('class_sessions').upsert({ class_date: d, class_group: g, saved_at: rec.saved_at, saved_by: myEmail }, { onConflict: 'class_date,class_group' }).select('id').single();
+      if (sx.error) throw sx.error;
+      const rows = (expected || rec.present).map(id => ({ session_id: sx.data.id, gymnast_id: id, present: rec.present.includes(id) }));
+      if (rows.length) { const r = await sb.from('attendance').upsert(rows, { onConflict: 'session_id,gymnast_id' }); if (r.error) throw r.error; }
+    })().catch(failed);
+  },
+  reset() {},
+};
+const store = TEST ? testStore : dbStore;
+
+/* ================= Dates (South African time) ================= */
+const ymd = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg' }).format(d);   // 2026-12-16
+const today = () => ymd(new Date());
+const dateOf = s => new Date(s + 'T12:00:00+02:00');
+const weekday = s => dateOf(s).getUTCDay();
+const addDays = (s, n) => ymd(new Date(dateOf(s).getTime() + n * DAY));
+const f1 = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Africa/Johannesburg' });
+const f2 = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Johannesburg' });
+const f3 = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Africa/Johannesburg' });
+const f4 = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Johannesburg' });
+const short = iso => f1.format(new Date(iso));
+const daysSince = iso => Math.floor((Date.now() - new Date(iso).getTime()) / DAY);
+const ago = iso => { const d = daysSince(iso); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 14 ? d + ' days ago' : short(iso); };
+const dayLabel = s => s === today() ? 'Today' : s === addDays(today(), 1) ? 'Tomorrow' : f2.format(dateOf(s));
+
+/* ================= Test families (made up) ================= */
+function seed() {
+  const ago = d => new Date(Date.now() - d * DAY - 3600000 * (d % 5)).toISOString();
+  let n = 1000;
+  const fam = o => Object.assign({ id: 'f' + (++n), ref: 'PG-' + n, outcome: null, outcome_at: null, pending_note: '', registration: null, paid_at: null, notes: [] }, o);
+  const kid = (age, level, days) => ({ child_age: age, level, days });
+  const g = (first, surname, dob, cls, days, level, medical) => ({ first, surname, birth_date: dob, school: 'Test Primary', grade: '', class: cls, days, level, medical: medical || '' });
+  const reg = (d, gymnasts, p1, extra) => Object.assign({ received: ago(d), gymnasts, p1, p2: null,
+    address: { street: '12 Example Street', suburb: 'Menlo Park', city: 'Pretoria', postal: '0081' },
+    emergency: { name: 'Test Contact', relationship: 'Grandmother', cell: '0820000099' }, payment: 'Three instalments per term',
+    heard: 'Instagram', referred_by: '', comments: '', record: '' }, extra || {});
+  const p = (first, surname, cell) => ({ first, surname, relationship: 'Mother', cell, email: first.toLowerCase() + '@example.com' });
+  const member = (d, parent, cell, girls, extra) => fam(Object.assign({ received: ago(d + 6), parent_name: parent, whatsapp: cell, email: parent.split(' ')[0].toLowerCase() + '@example.com',
+    children: girls.map(x => kid(x[5], x[4], x[3])), outcome: 'approved', outcome_at: ago(d + 4), paid_at: ago(d),
+    registration: reg(d + 3, girls.map(x => g(x[0], parent.split(' ')[1], x[1], x[2], x[3], x[4], x[6])), p(parent.split(' ')[0], parent.split(' ')[1], cell)) }, extra || {}));
+  const list = [
+    fam({ received: ago(0), parent_name: 'Thandi Test', whatsapp: '0820000001', email: 'thandi@example.com', children: [kid(5, 'New to gymnastics', 'Mondays')] }),
+    fam({ received: ago(1), parent_name: 'Annelie Voorbeeld', whatsapp: '0820000002', email: 'annelie@example.com', children: [kid(4, 'New to gymnastics', 'Wednesdays'), kid(8, 'Less than 1 year', 'Mondays and Wednesdays')] }),
+    fam({ received: ago(2), parent_name: 'Priya Sample', whatsapp: '0820000003', email: 'priya@example.com', children: [kid(9, '1 to 2 years', 'Mondays and Wednesdays')],
+      registration: reg(1, [g('Asha', 'Sample', '2017-05-14', 'Ages 8 and up', 'Mondays and Wednesdays', '1 to 2 years', 'Mild asthma, has a pump')], p('Priya', 'Sample', '0820000003')) }),
+    fam({ received: ago(9), parent_name: 'Kobus Proef', whatsapp: '0820000004', email: 'kobus@example.com', children: [kid(6, 'New to gymnastics', 'Mondays')],
+      outcome: 'pending', outcome_at: ago(8), pending_note: 'Wants to see a class first.' }),
+    fam({ received: ago(4), parent_name: 'Lerato Example', whatsapp: '0820000005', email: 'lerato@example.com', children: [kid(7, 'Less than 1 year', 'Wednesdays')],
+      outcome: 'pending', outcome_at: ago(2), pending_note: 'Checking the Wednesday time.' }),
+    fam({ received: ago(6), parent_name: 'Megan Trial', whatsapp: '0820000006', email: 'megan@example.com', children: [kid(3, 'New to gymnastics', 'Mondays')], outcome: 'approved', outcome_at: ago(5) }),
+    fam({ received: ago(12), parent_name: 'Sipho Mock', whatsapp: '0820000007', email: 'sipho@example.com', children: [kid(10, '3 years or more', 'Mondays and Wednesdays')], outcome: 'approved', outcome_at: ago(10) }),
+    fam({ received: ago(8), parent_name: 'Chantelle Demo', whatsapp: '0820000008', email: 'chantelle@example.com', children: [kid(5, 'New to gymnastics', 'Mondays'), kid(7, 'Less than 1 year', 'Mondays')],
+      outcome: 'approved', outcome_at: ago(6), registration: reg(5, [g('Mia', 'Demo', '2021-08-02', 'Ages 5 to 7', 'Mondays', 'New to gymnastics'),
+        g('Zoë', 'Demo', '2019-11-20', 'Ages 5 to 7', 'Mondays', 'Less than 1 year', 'Allergic to peanuts')], p('Chantelle', 'Demo', '0820000008'), { payment: 'Full term in advance' }) }),
+    fam({ received: ago(3), parent_name: 'Nomsa Placeholder', whatsapp: '0820000009', email: 'nomsa@example.com', children: [kid(8, 'New to gymnastics', 'Wednesdays')],
+      outcome: 'approved', outcome_at: ago(1), registration: reg(2, [g('Lwazi', 'Placeholder', '2018-02-09', 'Ages 8 and up', 'Wednesdays', 'New to gymnastics')], p('Nomsa', 'Placeholder', '0820000009')) }),
+    fam({ received: ago(11), parent_name: 'Grace Testing', whatsapp: '0820000011', email: 'grace@example.com', children: [kid(4, 'New to gymnastics', 'Mondays')],
+      outcome: 'declined', outcome_at: ago(10), notes: [{ at: ago(10), by: 'Lisa', text: 'Wanted a class for her son too.', kind: 'note' }] }),
+    // Paid families, so Classes and Members have girls in them
+    member(30, 'Elize Fictief', '0820000010', [['Carla', '2020-04-30', 'Ages 5 to 7', 'Mondays and Wednesdays', 'Less than 1 year', 6]]),
+    member(31, 'Johan Toets', '0820000012', [['Lia', '2022-09-03', 'Ages 3 to 4', 'Mondays', 'New to gymnastics', 4]]),
+    member(31, 'Fatima Model', '0820000013', [['Amira', '2016-01-22', 'Ages 8 and up', 'Mondays and Wednesdays', '3 years or more', 10]]),
+    member(32, 'Sarah Dummy', '0820000014', [['Ella', '2020-07-11', 'Ages 5 to 7', 'Wednesdays', 'New to gymnastics', 6, 'Wears glasses'], ['Kate', '2018-03-19', 'Ages 8 and up', 'Wednesdays', '1 to 2 years', 8]]),
+    member(33, 'Bongi Sample', '0820000015', [['Naledi', '2019-10-02', 'Ages 5 to 7', 'Mondays and Wednesdays', 'Less than 1 year', 7]]),
+    member(33, 'Marike Toets', '0820000016', [['Ilse', '2022-12-28', 'Ages 3 to 4', 'Mondays and Wednesdays', 'New to gymnastics', 3]]),
+  ];
+  localStorage.setItem(FKEY, JSON.stringify(list));
+
+  // Four weeks of past classes. Naledi missed her last two; Ella missed two; Amira missed one.
+  const misses = { Naledi: [0, 1], Ella: [1, 3], Amira: [2] };
+  const att = {}, seen = {};
+  const girls = membersFrom(list);
+  for (let i = 1; i <= 28; i++) {
+    const d = addDays(today(), -i);
+    if (!CLASS_DAYS[weekday(d)]) continue;
+    GROUPS.forEach(gr => {
+      const expected = girls.filter(m => expectedOn(m, d, gr.name));
+      if (!expected.length) return;
+      const present = expected.filter(m => { const k = seen[m.first] = (seen[m.first] || 0); seen[m.first]++; return !(misses[m.first] || []).includes(k); }).map(m => m.gid);
+      att[d + '|' + gr.name] = { present, saved_at: new Date(dateOf(d).getTime() + 7 * 3600000).toISOString(), by: 'Lisa' };
+    });
+  }
+  localStorage.setItem(AKEY, JSON.stringify(att));
+}
+
+/* ================= Where everyone is ================= */
+function pendingBack(f) { return f.outcome === 'pending' && daysSince(f.outcome_at) >= PENDING_DAYS; }
+function stage(f) {
+  if (f.outcome === 'declined') return 'declined';
+  if (f.paid_at) return 'paid';
+  if (f.outcome === 'approved') return f.registration ? 'pay' : 'register';
+  if (f.outcome === 'pending' && !pendingBack(f)) return 'pending';
+  return 'call';
+}
+const STAGES = {
+  call: { title: 'Needs a call', short: 'Needs a call' },
+  pending: { title: 'Pending', short: 'Pending' },
+  register: { title: 'Waiting for registration', short: 'Waiting for form' },
+  pay: { title: 'Waiting for payment', short: 'Waiting to pay' },
+  paid: { title: 'Registered', short: 'Done' },
+  declined: { title: 'Declined', short: 'Declined' },
+};
+function membersFrom(list) {
+  const out = [];
+  list.forEach(f => { if (stage(f) === 'paid') f.registration.gymnasts.forEach((g, i) => out.push(Object.assign({ gid: g.id || (f.id + '-' + i), fid: f.id, since: ymd(new Date(f.paid_at)) }, g))); });
+  return out;
+}
+const members = () => membersFrom(store.all());
+function expectedOn(m, d, group) { return m.class === group && m.days.includes(CLASS_DAYS[weekday(d)] || '#') && d >= m.since; }
+function attendance(m) {
+  const att = store.att(), sessions = Object.keys(att).filter(k => { const [d, gr] = k.split('|'); return expectedOn(m, d, gr); }).sort().reverse();
+  const missed = sessions.filter(k => !att[k].present.includes(m.gid)).map(k => k.split('|')[0]);
+  const streak = sessions.findIndex(k => att[k].present.includes(m.gid));
+  return { total: sessions.length, here: sessions.length - missed.length, missed, inARow: streak === -1 ? sessions.length : streak,
+    seq: sessions.slice().reverse().map(k => att[k].present.includes(m.gid)) };
+}
+const flagged = m => attendance(m).inARow >= 2;
+function age(dob) { const t = dateOf(today()), b = dateOf(dob); let a = t.getUTCFullYear() - b.getUTCFullYear(); if (t.getUTCMonth() < b.getUTCMonth() || (t.getUTCMonth() === b.getUTCMonth() && t.getUTCDate() < b.getUTCDate())) a--; return a; }
+function termFee(f) {
+  const r = f.registration, inst = /instalment/i.test(r.payment);
+  const sum = r.gymnasts.reduce((s, g) => { const fee = (FEES[g.class] || [])[g.days.includes(' and ') ? 1 : 0]; return s + (fee ? (inst ? fee.inst : fee.full) : 0); }, 0);
+  return inst ? 'R' + money(sum) + ' × 3' : 'R' + money(sum) + ' for the term';
+}
+const money = n => n.toLocaleString('en-ZA').replace(/,/g, ' ');
+
+/* ================= Helpers ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const intl = num => { const d = String(num || '').replace(/\D/g, ''); return d.startsWith('0') ? '27' + d.slice(1) : d; };
+const hasMed = g => !!(g.medical && !/^(none|no|n\/a|-)$/i.test(g.medical.trim()));
+const CHEV = '<svg class="chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l6 6-6 6"/></svg>';
+const ICON = {
+  phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a1 1 0 01-1 1A16 16 0 014 5a1 1 0 011-1z"/></svg>',
+  wa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 20l1.3-4A8 8 0 1112 20a8 8 0 01-4-1.1L4 20z"/></svg>',
+  tick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  reg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5"/><path d="M9 12.5l2 2 4-4.5"/></svg>',
+  pay: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M7 15h3"/></svg>',
+  cls: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M9 14.5l2 2 4-4"/></svg>',
+  mem: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.4 0 4 1.5 4.5 4.3"/></svg>',
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5L12 4l8 6.5V19a1 1 0 01-1 1h-4.5v-6h-5v6H5a1 1 0 01-1-1z"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+};
+const AREAS = { reg: ['--reg', '--reg-soft'], pay: ['--pay', '--pay-soft'], cls: ['--cls', '--cls-soft'], mem: ['--mem', '--mem-soft'] };
+function area(a) {
+  const r = document.documentElement.style;
+  r.setProperty('--accent', a ? 'var(' + AREAS[a][0] + ')' : 'var(--ink)'); r.setProperty('--accent-soft', a ? 'var(' + AREAS[a][1] + ')' : '#EEEEF1');
+  $('#chip').innerHTML = a ? ICON[a] : ''; $('#chip').classList.toggle('hidden', !a);
+}
+document.querySelectorAll('.tabbar [data-icon]').forEach(el => { el.innerHTML = ICON[el.dataset.icon]; });
+const initials = n => String(n || '').split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const thumb = (text, colour, small) => '<span class="thumb" style="--c:var(--st-' + colour + ')">' + '<span>' + esc(text) + (small ? '<small>' + esc(small) + '</small>' : '') + '</span></span>';
+const STAGE_NAME = { call: 'Needs a call', pending: 'Pending', register: 'Waiting for registration', pay: 'Waiting for payment', paid: 'Registered', declined: 'Declined' };
+const dots = (seq, max, cls) => '<span class="dots' + (cls ? ' ' + cls : '') + '">' + seq.slice(-max).map(x => '<i' + (x ? '' : ' class="x"') + '></i>').join('') + '</span>';
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); }
+function logIt(f, text, kind) { f.notes.unshift({ at: new Date().toISOString(), by: me, text, kind: kind || 'event' }); }
+function girlsLine(f) {
+  if (f.registration) return f.registration.gymnasts.map(g => g.first).join(' and ');
+  const a = f.children.map(c => c.child_age);
+  return a.length === 1 ? '1 girl, age ' + a[0] : a.length + ' girls, ages ' + a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+}
+const contactButtons = cell => '<div class="two"><a class="btn dark" href="tel:+' + intl(cell) + '">' + ICON.phone + 'Call</a><a class="btn wa" href="https://wa.me/' + intl(cell) + '" target="_blank" rel="noopener">' + ICON.wa + 'WhatsApp</a></div>';
+
+/* ================= Router ================= */
+let depth = 0, searchOn = false, query = '';
+function go(h) { depth++; location.hash = h; }
+document.addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (!t) return; depth = 0; searchOn = false; if (location.hash === '#' + t.dataset.tab) { render(); } else location.hash = t.dataset.tab; });
+$('#back').addEventListener('click', () => { if (depth > 0) { depth--; history.back(); } else location.hash = parentOf(location.hash.slice(1)); });
+function parentOf(h) { const p = h.split('/')[0]; return { reg: 'home', pay: 'home', classes: 'home', members: 'home', family: 'reg', class: 'classes', member: 'members' }[p] || 'home'; }
+
+function header(title, sub, opts) {
+  opts = opts || {};
+  $('#title').innerHTML = esc(title) + (sub ? '<span class="sub">' + esc(sub) + '</span>' : '');
+  const top = ['home', 'reg', 'pay', 'classes', 'members'].includes(currentPage);
+  $('#back').classList.toggle('hidden', top);
+  $('#bar').classList.toggle('big', top);
+  $('#search-btn').classList.toggle('hidden', !opts.search);
+  $('#bar').classList.toggle('lined', !top);
+}
+let currentPage = 'home';
+const TAB_OF = { home: 'home', reg: 'reg/call', family: 'reg/call', pay: 'pay', classes: 'classes', class: 'classes', members: 'members', member: 'members' };
+function render() {
+  const [p, a, b] = (location.hash.slice(1) || 'home').split('/').map(decodeURIComponent);
+  window.scrollTo(0, 0);
+  currentPage = p || 'home';
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === TAB_OF[currentPage]));
+  document.body.classList.toggle('detail-class', currentPage === 'class');
+  area({ reg: 'reg', family: 'reg', pay: 'pay', classes: 'cls', class: 'cls', members: 'mem', member: 'mem' }[p] || null);
+  ({ home, reg, pay, classes, class: klass, members: membersView, member: memberView, family }[p] || home)(a, b);
+}
+window.addEventListener('hashchange', render);
+
+/* ================= Home ================= */
+function home() {
+  header('', '', { home: true });
+  $('#bar').classList.add('hidden');
+  const all = store.all(), ms = members(), count = st => all.filter(f => stage(f) === st).length;
+  const next = nextClass(), toFollow = ms.filter(flagged).length;
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Africa/Johannesburg' }).format(new Date()));
+  const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const stat = (h, colour, label, sub, n) => '<button type="button" class="card" data-go="' + h + '">' + thumb(String(n), colour.replace('--st-', '')) +
+    '<span class="main"><span class="name">' + label + '</span><span class="line">' + sub + '</span></span></button>';
+  $('#view').innerHTML = '<div class="today-head"><span class="avatar">' + (me === 'Michael' ? 'MC' : 'LC') + '</span><img src="logo-ink.png" alt="Prestige Gymnastics"></div>' +
+    '<div class="greet"><b>' + hello + ', ' + me + '</b><span>' + f3.format(new Date()) + '</span></div>' +
+    (next ? '<button type="button" class="hero" data-go="class/' + next.date + '/' + encodeURIComponent(next.group) + '"><small>Next class</small><b>' + esc(next.group) + '</b>' +
+      '<span>' + esc(dayLabel(next.date)) + ' · ' + esc(next.time) + '</span><em>Take attendance</em></button>' : '') +
+    '<div class="group-title">To do</div>' +
+    stat('reg/call', '--st-call', 'Needs a call', 'New sign-ups and Pending families', count('call')) +
+    stat('reg/register', '--st-register', 'Waiting for registration', 'Approved, form not in yet', count('register')) +
+    stat('reg/pay', '--st-pay', 'Waiting for payment', 'Approved and registered', count('pay')) +
+    stat('members', '--st-missed', 'Missing classes', 'Missed 2 or more in a row', toFollow);
+}
+const firstDay = () => (!TEST && today() < CLASSES_START) ? CLASSES_START : today();
+function nextClass() {
+  const now = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Africa/Johannesburg' }).format(new Date());
+  for (let i = 0; i < 14; i++) {
+    const d = addDays(firstDay(), i); if (!CLASS_DAYS[weekday(d)]) continue;
+    for (const gr of GROUPS) if (d > today() || gr.time.slice(-5) > now) return { date: d, group: gr.name, time: gr.time };
+  }
+  return null;
+}
+
+/* ================= Registrations ================= */
+function reg(which) {
+  which = STAGES[which] ? which : 'call';
+  $('#bar').classList.remove('hidden');
+  header(searchOn ? 'All families' : 'Registrations', '', { search: true });
+  const all = store.all();
+  if (searchOn) return searchView(all);
+  const n = s => all.filter(f => stage(f) === s).length;
+  let h = '<div class="segs">' + Object.keys(STAGES).map(s => '<button type="button" class="seg" style="--c:var(--st-' + s + ')" data-go="reg/' + s + '" aria-pressed="' + (s === which) + '"><span>' + STAGES[s].short + '</span><b>' + n(s) + '</b></button>').join('') + '</div>';
+  let items = all.filter(f => stage(f) === which);
+  if (which === 'call') items.sort((a, b) => (pendingBack(b) - pendingBack(a)) || (new Date(a.received) - new Date(b.received)));
+  else if (which === 'paid') items.sort((a, b) => new Date(b.paid_at) - new Date(a.paid_at));
+  else items.sort((a, b) => new Date(a.outcome_at) - new Date(b.outcome_at));
+  h += items.length ? items.map(familyCard).join('') : '<div class="empty">Nobody here right now.</div>';
+  const keep = $('.segs') ? $('.segs').scrollLeft : 0;   // keep the chip row where it was
+  $('#view').innerHTML = h;
+  const row = $('.segs'), on = row && row.querySelector('[aria-pressed="true"]');
+  if (row) { row.scrollLeft = keep; if (on && (on.offsetLeft < row.scrollLeft || on.offsetLeft + on.offsetWidth > row.scrollLeft + row.clientWidth)) row.scrollLeft = on.offsetLeft - 20; }
+}
+const STAGE_LOOK = { call: 'call', pending: 'pending', register: 'register', pay: 'pay', paid: 'paid', declined: 'declined' };
+function familyCard(f) {
+  const st = stage(f), key = st;
+  let line = girlsLine(f), when = '';
+  if (st === 'call') { if (f.outcome === 'pending') { line = 'Was pending: ' + f.pending_note; when = '7 days are up'; } else when = f.registration ? 'registered' : ago(f.received); }
+  if (st === 'pending') { line = f.pending_note; when = 'back ' + f1.format(new Date(new Date(f.outcome_at).getTime() + PENDING_DAYS * DAY)); }
+  if (st === 'register') when = 'approved ' + ago(f.outcome_at);
+  if (st === 'pay') when = f.payment_reminder_at ? 'needs a nudge' : f.payment_email_at ? 'email sent ' + short(f.payment_email_at) : termFee(f);
+  if (st === 'paid') when = 'paid ' + short(f.paid_at);
+  if (st === 'declined') when = short(f.outcome_at);
+  return '<button type="button" class="card" data-go="family/' + f.id + '">' + thumb(initials(f.parent_name), key) + '<span class="main"><span class="meta" style="color:var(--st-' + key + ')">' + esc(STAGE_NAME[key] + (when ? ' · ' + when : '')) + '</span>' +
+    '<span class="name">' + esc(f.parent_name) + '</span><span class="line">' + esc(line) + '</span></span></button>';
+}
+function searchView(all) {
+  let h = '<input class="search" id="search" type="search" placeholder="Name, phone, email or PG number" autocomplete="off" value="' + esc(query) + '">';
+  const q = query.toLowerCase(), digits = query.replace(/\D/g, '');
+  const hit = !query ? [] : all.filter(f => {
+    const text = [f.parent_name, f.email, f.ref].concat(f.registration ? f.registration.gymnasts.map(g => g.first + ' ' + g.surname) : []).join(' ').toLowerCase();
+    return text.includes(q) || (digits.length >= 3 && String(f.whatsapp).replace(/\D/g, '').includes(digits));
+  });
+  h += '<div id="hits">' + (query ? (hit.length ? hit.map(familyCard).join('') : '<div class="empty">No match.</div>') : '') + '</div>';
+  $('#view').innerHTML = h;
+  const i = $('#search'); i.focus(); i.setSelectionRange(i.value.length, i.value.length);
+}
+$('#search-btn').addEventListener('click', () => { searchOn = !searchOn; query = ''; render(); });
+document.addEventListener('input', e => { if (e.target.id === 'search') { query = e.target.value.trim(); searchView(store.all()); } });
+
+/* ================= Family page ================= */
+function family(id) {
+  const f = store.get(id); if (!f) return home();
+  searchOn = false;
+  $('#bar').classList.remove('hidden');
+  header(f.parent_name, f.ref);
+  const s = stage(f), r = f.registration;
+  const lead = {
+    call: f.outcome === 'pending' ? 'Pending for ' + daysSince(f.outcome_at) + ' days. Call again.' : r ? 'Registered. Not called yet.' : 'Signed up ' + ago(f.received) + '. Not called yet.',
+    pending: 'Pending until ' + f2.format(new Date(new Date(f.outcome_at).getTime() + PENDING_DAYS * DAY)) + '.',
+    register: 'Approved. Waiting for the registration form.',
+    pay: 'Approved and registered. Waiting for payment.',
+    paid: 'Paid on ' + short(f.paid_at) + '. A member.',
+    declined: 'Declined on ' + short(f.outcome_at) + '.',
+  }[s];
+  const tone = 'st-' + s;
+  let h = '<div class="status ' + tone + '">' + esc(lead) + '</div>' + (f.outcome === 'pending' && f.pending_note ? '<p class="lead" style="margin-top:-4px">' + esc(f.pending_note) + '</p>' : '');
+  h += contactButtons(f.whatsapp);
+  const outcomeButtons = '<div class="three">' + ['approved', 'pending', 'declined'].map(o =>
+    '<button type="button" class="btn ' + o + (f.outcome === o ? ' on' : '') + '" data-outcome="' + o + '" aria-pressed="' + (f.outcome === o) + '">' + o[0].toUpperCase() + o.slice(1) + '</button>').join('') + '</div>';
+  if (s === 'pay' || s === 'paid') {
+    h += '<div class="box"><h2>Payment</h2><div class="big" style="margin-bottom:12px"><b style="font-size:1.6rem">' + esc(termFee(f)) + '</b></div>' +
+      (s === 'pay' ? '<p class="lead" style="margin:-4px 0 14px">' + (f.payment_reminder_at ? 'Reminder emailed ' + esc(short(f.payment_reminder_at)) + '. Needs a nudge: give them a call.' : f.payment_email_at ? 'Payment email sent ' + esc(short(f.payment_email_at)) + '.' : 'Payment email not sent yet.') + '</p>' : '') +
+      (s === 'pay' ? '<button type="button" class="btn dark" data-act="paid">Mark as paid</button>' : '<button type="button" class="linkish" data-act="unpaid">Not paid after all</button>') +
+      '<div class="confirm" id="confirm"></div></div>';
+  } else {
+    h += '<div class="box"><h2>After the call</h2>' + outcomeButtons + '<div class="confirm" id="confirm"></div></div>';
+  }
+
+  h += '<div class="box"><h2>' + (r ? (r.gymnasts.length > 1 ? 'The girls' : 'The gymnast') : (f.children.length > 1 ? 'The girls' : 'Her daughter')) + '</h2>' +
+    (r ? r.gymnasts.map(g => '<div class="girl"><b>' + esc(g.first + ' ' + g.surname) + '</b>, ' + age(g.birth_date) + '<div>' + esc(g.class) + ' · ' + esc(g.days) + '</div>' +
+      (hasMed(g) ? '<div class="medical">Medical: ' + esc(g.medical) + '</div>' : '') + '</div>').join('')
+      : f.children.map(c => '<div class="girl"><b>Age ' + esc(c.child_age) + '</b><div>' + esc(c.days) + ' · ' + esc(c.level) + '</div></div>').join('')) + '</div>';
+
+  if (r) {
+    const person = (p, label) => p ? '<h3>' + label + '</h3><dl><dt>Name</dt><dd>' + esc(p.first + ' ' + p.surname) + ' (' + esc(p.relationship) + ')</dd><dt>Cell</dt><dd><a href="tel:+' + intl(p.cell) + '">' + esc(p.cell) + '</a></dd>' +
+      (p.email ? '<dt>Email</dt><dd><a href="mailto:' + esc(p.email) + '">' + esc(p.email) + '</a></dd>' : '') + '</dl>' : '';
+    h += '<details class="box"><summary>Registration details</summary><div class="in">' +
+      r.gymnasts.map(g => '<h3>' + esc(g.first) + '</h3><dl><dt>Born</dt><dd>' + esc(g.birth_date) + '</dd><dt>School</dt><dd>' + esc([g.school, g.grade].filter(Boolean).join(', ') || '–') + '</dd><dt>Experience</dt><dd>' + esc(g.level) + '</dd></dl>').join('') +
+      person(r.p1, 'Parent 1') + person(r.p2, 'Parent 2') +
+      '<h3>Emergency contact</h3><dl><dt>Name</dt><dd>' + esc(r.emergency.name) + ' (' + esc(r.emergency.relationship) + ')</dd><dt>Cell</dt><dd><a href="tel:+' + intl(r.emergency.cell) + '">' + esc(r.emergency.cell) + '</a></dd></dl>' +
+      '<h3>Other</h3><dl><dt>Address</dt><dd>' + esc([r.address.street, r.address.suburb, r.address.city, r.address.postal].filter(Boolean).join(', ')) + '</dd><dt>Payment</dt><dd>' + esc(r.payment) + '</dd>' +
+      '<dt>Received</dt><dd>' + esc(short(r.received)) + '</dd><dt>Heard via</dt><dd>' + esc(r.heard || '–') + '</dd>' + (r.comments ? '<dt>Comments</dt><dd>' + esc(r.comments) + '</dd>' : '') + '</dl>' +
+      (r.record ? '<a class="btn" style="margin-top:14px" href="' + esc(r.record) + '" target="_blank" rel="noopener">Open the signed copy</a>' : '') + '</div></details>';
+  }
+  h += '<details class="box"' + (f.notes.length ? '' : '') + '><summary>Notes' + (f.notes.length ? ' (' + f.notes.length + ')' : '') + '</summary><div class="in"><textarea id="note-text" placeholder="What was said on the call…"></textarea>' +
+    '<button type="button" class="btn dark" data-act="note" style="margin-top:8px">Save note</button><ul class="log">' +
+    f.notes.map(n => '<li class="' + (n.kind === 'event' ? 'event' : '') + '"><small>' + esc(n.by) + ' · ' + esc(f4.format(new Date(n.at))) + '</small>' + esc(n.text) + '</li>').join('') + '</ul></div></details>';
+  $('#view').innerHTML = h;
+  $('#view').dataset.family = id;
+}
+
+/* ================= Payments ================= */
+const TERM_1 = { name: 'Term 1, 2027', due: ['2027-01-13', '2027-02-01', '2027-03-01'] };   // Terms: first day of term, then the 1st of the next two months
+function feeOf(f) {
+  const r = f.registration, inst = /instalment/i.test(r.payment);
+  const sum = r.gymnasts.reduce((t, g) => { const fee = (FEES[g.class] || [])[g.days.includes(' and ') ? 1 : 0]; return t + (fee ? (inst ? fee.inst : fee.full) : 0); }, 0);
+  return { inst, amount: sum };
+}
+function pay() {
+  $('#bar').classList.remove('hidden');
+  header('Payments', TERM_1.name);
+  const fams = store.all().filter(f => stage(f) === 'paid').sort((a, b) => a.parent_name.localeCompare(b.parent_name));
+  const longDate = d => f1.format(dateOf(d));
+  const row = (f, meta, colour, line) => '<button type="button" class="card" data-go="family/' + f.id + '">' + thumb(initials(f.parent_name), colour) +
+    '<span class="main"><span class="meta" style="color:var(--st-' + colour + ')">' + esc(meta) + '</span><span class="name">' + esc(f.parent_name) + '</span><span class="line">' + esc(line) + '</span></span></button>';
+  const inst = fams.filter(f => feeOf(f).inst), full = fams.filter(f => !feeOf(f).inst);
+  $('#view').innerHTML = (fams.length ? '' : '<div class="empty">Families show up here once their registration is complete.</div>') +
+    (inst.length ? '<div class="group-title" style="margin-top:8px">Instalments</div>' + inst.map(f => row(f, 'Next: R' + money(feeOf(f).amount) + ' due ' + longDate(TERM_1.due[1]), 'pay', '1 of 3 paid · R' + money(feeOf(f).amount) + ' each')).join('') : '') +
+    (full.length ? '<div class="group-title">Paid for the term</div>' + full.map(f => row(f, 'Term paid', 'paid', 'R' + money(feeOf(f).amount) + ' in full')).join('') : '') +
+    '<p class="lead" style="font-size:.85rem;margin-top:22px">Only families who have finished registering. Their first payment is part of registration. Marked by hand until Investec is connected.</p>';
+}
+const laterOf = (a, b) => new Date(a) > new Date(b) ? a : b;
+
+/* ================= Classes ================= */
+function classes() {
+  $('#bar').classList.remove('hidden');
+  header('Classes', 'Mondays and Wednesdays');
+  const ms = members(), att = store.att();
+  const days = [], past = [];
+  for (let i = 0; days.length < 2 && i < 14; i++) { const d = addDays(firstDay(), i); if (CLASS_DAYS[weekday(d)]) days.push(d); }
+  for (let i = 1; past.length < 4 && i < 30; i++) { const d = addDays(today(), -i); if (CLASS_DAYS[weekday(d)] && (TEST || d >= CLASSES_START)) past.push(d); }
+  const block = (d, done) => '<div class="group-title">' + esc(dayLabel(d)) + '</div>' + GROUPS.map(gr => {
+    const exp = ms.filter(m => expectedOn(m, d, gr.name) || (d > today() && m.class === gr.name && m.days.includes(CLASS_DAYS[weekday(d)]))), rec = att[d + '|' + gr.name];
+    const pill = rec ? rec.present.length + ' of ' + exp.length + ' here' : exp.length + (exp.length === 1 ? ' girl' : ' girls');
+    return '<button type="button" class="card" data-go="class/' + d + '/' + encodeURIComponent(gr.name) + '">' + thumb(gr.name.replace('Ages ', '').replace(' and up', '+').replace(' to ', '–'), rec ? 'paid' : 'class') + '<span class="main"><span class="meta" style="color:var(--st-' + (rec ? 'paid' : 'class') + ')">' + esc(rec ? 'Attendance taken' : gr.time.replace(' to ', ' – ')) + '</span><span class="name">' + esc(gr.name) + '</span><span class="line">' + esc(pill) + '</span></span></button>';
+  }).join('');
+  $('#view').innerHTML = days.map(d => block(d)).join('') + (past.length ? '<div class="group-title" style="margin-top:30px">Earlier</div>' : '') +
+    past.map(d => '<details class="box"><summary>' + esc(f2.format(dateOf(d))) + '</summary><div class="in" style="padding-top:0">' + block(d, true).replace(/<div class="group-title">.*?<\/div>/, '') + '</div></details>').join('');
+}
+let ticked = null;
+function klass(d, group) {
+  $('#bar').classList.remove('hidden');
+  const gr = GROUPS.find(x => x.name === group); if (!gr || !CLASS_DAYS[weekday(d)]) return classes();
+  header(group, dayLabel(d) + ' · ' + gr.time);
+  const all = members(), exp = all.filter(m => m.class === group && m.days.includes(CLASS_DAYS[weekday(d)]) && (d >= m.since || d > today())).sort((a, b) => a.first.localeCompare(b.first));
+  const rec = store.att()[d + '|' + group];
+  if (!ticked || ticked.key !== d + '|' + group) ticked = { key: d + '|' + group, set: new Set(rec ? rec.present : []) };
+  const future = d > today();
+  let h = '<p class="lead">' + (future ? exp.length + ' girls expected.' : rec ? 'Saved by ' + esc(rec.by) + ' at ' + esc(f4.format(new Date(rec.saved_at))) + '. Tap to change.' : 'Tap each girl who is here.') + '</p>';
+  h += exp.length ? exp.map(m => '<button type="button" class="row" data-tick="' + m.gid + '" aria-pressed="' + ticked.set.has(m.gid) + '"' + (future ? ' disabled' : '') + '>' +
+    (future ? '' : '<span class="tick">' + ICON.tick + '</span>') + '<span class="main"><span class="name" style="display:block">' + esc(m.first + ' ' + m.surname) + '</span>' +
+    (flagged(m) ? '<span class="line" style="display:block;color:var(--wait)">Missed her last ' + attendance(m).inARow + ' classes</span>' : '') +
+    (hasMed(m) ? '<span class="line" style="display:block;color:var(--no)">Medical: ' + esc(m.medical) + '</span>' : '') + '</span></button>').join('')
+    : '<div class="empty">No members in this class yet.</div>';
+  if (!future && exp.length) h += '<div class="sticky-save"><button type="button" class="btn dark" data-act="save-att">Save: ' + ticked.set.size + ' of ' + exp.length + ' here</button></div>';
+  $('#view').innerHTML = h;
+  $('#view').dataset.class = d + '|' + group;
+}
+
+/* ================= Members ================= */
+function membersView() {
+  $('#bar').classList.remove('hidden');
+  const ms = members().sort((a, b) => (flagged(b) - flagged(a)) || a.first.localeCompare(b.first));
+  header('Members', ms.length + ' girls');
+  const card = m => { const a = attendance(m), bad = a.inARow >= 2; return '<button type="button" class="card" data-go="member/' + m.gid + '">' + thumb(initials(m.first + ' ' + m.surname), bad ? 'missed' : 'paid') +
+    '<span class="main"><span class="meta" style="color:var(--st-' + (bad ? 'missed' : 'paid') + ')">' + (bad ? 'Missed her last ' + a.inARow : a.total ? a.here + ' of ' + a.total + ' classes' : 'No classes yet') + '</span><span class="name">' + esc(m.first + ' ' + m.surname) + '</span>' +
+    (a.total ? dots(a.seq, 12) : '') + '</span></button>'; };
+  const follow = ms.filter(flagged), rest = ms.filter(m => !flagged(m));
+  $('#view').innerHTML = (follow.length ? '<div class="group-title flag" style="margin-top:8px">Missed 2 or more in a row</div>' + follow.map(card).join('') : '') +
+    GROUPS.map(gr => { const l = rest.filter(m => m.class === gr.name); return l.length ? '<div class="group-title">' + esc(gr.name) + '</div>' + l.map(card).join('') : ''; }).join('') ||
+    '<div class="empty">No members yet. Families show up here once they have paid.</div>';
+}
+function memberView(gid) {
+  const m = members().find(x => x.gid === gid); if (!m) return membersView();
+  const f = store.get(m.fid), a = attendance(m);
+  $('#bar').classList.remove('hidden');
+  header(m.first + ' ' + m.surname, m.class + ' · ' + m.days);
+  let h = (a.inARow >= 2 ? '<div class="status no">Missed her last ' + a.inARow + ' classes</div>' : '') +
+    '<div class="box"><h2>Attendance</h2>' + (a.total ? '<div class="big"><b>' + a.here + ' of ' + a.total + '</b><span>classes</span></div>' + dots(a.seq, 24, 'big-dots') +
+    '<div class="legend"><span><i></i>There</span><span><i class="x"></i>Missed</span></div>' : '<p class="lead" style="margin:0">No classes yet.</p>') + '</div>';
+  if (a.missed.length) h += '<div class="box"><h2>Classes she missed</h2><ul class="missed">' + a.missed.map(d => '<li>' + esc(f3.format(dateOf(d))) + '</li>').join('') + '</ul></div>';
+  h += '<div class="box"><h2>Parent</h2><p style="margin:0 0 12px">' + esc(f.parent_name) + '</p>' + contactButtons(f.whatsapp).replace('class="two"', 'class="two" style="margin:0"') + '</div>';
+  if (hasMed(m)) h += '<div class="medical" style="margin-bottom:12px">Medical: ' + esc(m.medical) + '</div>';
+  h += '<button type="button" class="btn" data-go="family/' + f.id + '">Family and registration</button>';
+  $('#view').innerHTML = h;
+}
+
+/* ================= Taps ================= */
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if (g) { if (g.dataset.go.startsWith('reg/') && location.hash.startsWith('#reg/')) { location.replace('#' + g.dataset.go); return; } return go(g.dataset.go); }
+  const t = e.target.closest('[data-tick]');
+  if (t && !t.disabled) { const id = t.dataset.tick; ticked.set.has(id) ? ticked.set.delete(id) : ticked.set.add(id); t.setAttribute('aria-pressed', ticked.set.has(id));
+    const b = $('[data-act="save-att"]'); if (b) b.textContent = 'Save: ' + ticked.set.size + ' of ' + document.querySelectorAll('[data-tick]').length + ' here'; return; }
+  const o = e.target.closest('[data-outcome]'); if (o) return askOutcome(o.dataset.outcome);
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  const act = a.dataset.act, f = store.get($('#view').dataset.family);
+  if (act === 'note') { const t = $('#note-text').value.trim(); if (!t) return $('#note-text').focus(); logIt(f, t, 'note'); store.save(f); family(f.id); $('details.box:last-of-type').open = true; toast('Note saved'); }
+  if (act === 'paid') sheet('<h2>Mark ' + esc(f.parent_name) + ' as paid?</h2><p>Only once the money is in the club account.</p><div class="two"><button class="btn" data-sheet="cancel">Cancel</button><button class="btn dark" data-sheet="paid">Mark paid</button></div>');
+  if (act === 'unpaid') { f.paid_at = null; logIt(f, 'Marked not paid'); store.save(f); family(f.id); toast('Back to waiting for payment'); }
+  if (act === 'save-att') { const key = $('#view').dataset.class; store.saveAtt(key, { present: [...ticked.set], saved_at: new Date().toISOString(), by: me }, [...document.querySelectorAll('[data-tick]')].map(b => b.dataset.tick)); ticked = null; toast('Attendance saved'); if (depth > 0) { depth--; history.back(); } else location.hash = 'classes'; }
+});
+
+/* ================= Outcome pop-ups ================= */
+let pendingOutcome = null;
+function sheet(html) { const c = $('#confirm'); if (!c) return; c.innerHTML = html; c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+function closeSheet() { const c = $('#confirm'); if (c) c.innerHTML = ''; }
+function askOutcome(o) {
+  const f = store.get($('#view').dataset.family); if (f.outcome === o) return;
+  const name = esc(f.parent_name);
+  if (o === 'approved') sheet('<h2>Approve ' + name + '?</h2><p>They move to ' + (f.registration ? 'waiting for payment' : 'waiting for registration') + '.</p><div class="two"><button class="btn" data-sheet="cancel">Cancel</button><button class="btn dark" data-sheet="ok">Approve</button></div>');
+  if (o === 'pending') sheet('<h2>Why pending?</h2><p>' + name + ' comes back to Needs a call in 7 days.</p><textarea id="why" placeholder="e.g. Wants to see a class first"></textarea><div class="err hidden" id="why-err">Please add a short reason.</div><div class="two"><button class="btn" data-sheet="cancel">Cancel</button><button class="btn dark" data-sheet="ok">Save</button></div>');
+  if (o === 'declined') sheet('<h2>Decline ' + name + '?</h2><p>Nothing is sent to them. Tell them on the call.</p><textarea id="why" placeholder="Reason (optional)"></textarea><div class="two"><button class="btn" data-sheet="cancel">Cancel</button><button class="btn dark" data-sheet="ok">Decline</button></div>');
+  pendingOutcome = o;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-sheet]'); if (!b) return;
+  const f = store.get($('#view').dataset.family);
+  if (b.dataset.sheet === 'cancel') return closeSheet();
+  if (b.dataset.sheet === 'paid') { f.paid_at = new Date().toISOString(); logIt(f, 'Marked paid'); store.save(f); closeSheet(); family(f.id); return toast('Paid. Now a member.'); }
+  const o = pendingOutcome, why = (($('#why') || {}).value || '').trim();
+  if (o === 'pending' && !why) return $('#why-err').classList.remove('hidden');
+  f.outcome = o; f.outcome_at = new Date().toISOString(); f.pending_note = o === 'pending' ? why : '';
+  logIt(f, 'Marked ' + o[0].toUpperCase() + o.slice(1) + (why ? ': ' + why : ''));
+  store.save(f); closeSheet(); family(f.id);
+  toast(o === 'approved' ? 'Approved' : o === 'pending' ? 'Pending for 7 days' : 'Declined');
+});
+if ($('#reset')) $('#reset').addEventListener('click', () => { store.reset(); closeSheet(); depth = 0; location.hash = 'home'; render(); toast('Test data reset'); });
+
+function setMe(email) { myEmail = String(email || '').toLowerCase(); me = nameOf(myEmail); document.querySelectorAll('.avatar').forEach(a => { a.textContent = me === 'Michael' ? 'MC' : 'LC'; }); }
+function showLogin(msg) { $('#loading').classList.add('hidden'); $('#login').classList.remove('hidden'); const e = $('#login-err'); e.textContent = msg || ''; e.classList.toggle('hidden', !msg); }
+async function start() {
+  if (TEST) { render(); return; }
+  if (!window.supabase) { $('#loading').classList.remove('hidden'); $('#loading').textContent = 'Could not load. Check your connection and try again.'; return; }
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+  $('#loading').classList.remove('hidden');
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return showLogin();
+  await enter(data.session);
+}
+async function enter(session) {
+  setMe(session.user.email);
+  try { await loadAll(); } catch (err) { console.error(err); return showLogin('This login has no access to the club app.'); }
+  $('#login').classList.add('hidden'); $('#loading').classList.add('hidden');
+  render();
+}
+$('#login-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('#login-email').value.trim(), password = $('#login-pass').value;
+  if (!email || !password) return showLogin('Please fill in your email and password.');
+  $('#login-btn').disabled = true; $('#login-btn').textContent = 'Signing in…';
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  $('#login-btn').disabled = false; $('#login-btn').textContent = 'Sign in';
+  if (error) return showLogin('That email and password did not match.');
+  $('#login-pass').value = '';
+  await enter(data.session);
+});
+document.addEventListener('click', async e => {
+  if (!e.target.closest('.avatar') || TEST) return;
+  if (confirm('Sign out of the club app?')) { await sb.auth.signOut(); CACHE = { fams: [], att: {} }; location.hash = 'home'; showLogin(); }
+});
+document.addEventListener('visibilitychange', async () => {   // fresh data when the app comes back to the front
+  if (document.visibilityState !== 'visible' || TEST || !sb) return;
+  const page = (location.hash.slice(1) || 'home').split('/')[0];
+  if (['family', 'class'].includes(page)) return;   // never redraw under someone's fingers
+  try { await loadAll(); render(); } catch (err) {}
+});
+start();
+</script>
+</body>
+</html>
