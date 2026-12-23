@@ -266,6 +266,9 @@ p{margin:0;text-wrap:pretty}
 @media (max-width:640px){.foot__dot{display:none}.foot__open{display:block}}   /* on phones the address and the opening year take a line each, with no stray dot */
 .foot__links{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem 2.2rem}
 .foot__link{font:500 .7rem/1 var(--text);letter-spacing:.16em;text-transform:uppercase;color:inherit;text-decoration:none;background:none;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:0 0 .5em;cursor:pointer}
+.foot__social{display:flex;justify-content:center;gap:.4rem;margin:.1rem 0 -.2rem}
+.foot__social a{display:grid;place-items:center;width:44px;height:44px;color:var(--fg);transition:opacity .2s}
+@media (hover:hover) and (pointer:fine){.foot__social a:hover{opacity:.55}}
 .foot__copy{font-size:.8rem}
 /* waitlist pop-up: the same form as the close, opened from the 'Join the waitlist' buttons at the top instead of scrolling the whole page */
 .signup{border:0;border-radius:2px;padding:clamp(1.6rem,4vw,2.6rem);width:min(36rem,calc(100vw - 2rem));max-height:min(92vh,50rem);overflow:auto;overscroll-behavior:contain;text-align:left}
@@ -536,6 +539,10 @@ p{margin:0;text-wrap:pretty}
 <footer class="foot light">
   <img src="logo-ink.png" width="840" height="310" alt="Prestige Gymnastics" loading="lazy" decoding="async">
   <p class="label foot__line"><a href="https://www.google.com/maps/search/?api=1&amp;query=25+26th+Street%2C+Menlo+Park%2C+Pretoria%2C+0081" target="_blank" rel="noopener">25 26th Street, Menlo Park, Pretoria</a><span class="foot__dot" aria-hidden="true"> · </span><span class="foot__open">Opening 2027</span></p>
+  <p class="foot__social">
+    <a href="https://www.instagram.com/prestigegymnasticsclub/" target="_blank" rel="noopener" aria-label="Prestige Gymnastics on Instagram"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.1" cy="6.9" r="1" fill="currentColor" stroke="none"/></svg></a>
+    <a href="https://www.facebook.com/prestigegymnasticsclub" target="_blank" rel="noopener" aria-label="Prestige Gymnastics on Facebook"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12.6 21v-9.2c0-2 1-3.1 2.9-3.1h1.3M10 13.2h6"/></svg></a>
+  </p>
   <nav class="foot__links" aria-label="Footer">
     <button class="foot__link" type="button" id="privacy-open" data-privacy-open>Privacy</button>
     <button class="foot__link" type="button" data-cookies-open hidden>Cookies</button>
