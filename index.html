@@ -25,8 +25,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=Jost:wght@300;400;500&family=Pinyon+Script&display=swap">
 <script>document.documentElement.classList.add('js');
-/* the opening offer ends when 1 January 2027 begins in South Africa */
-if (Date.now() < Date.parse('2027-01-01T00:00:00+02:00')) document.documentElement.classList.add('has-offer');
+/* the opening offer runs to the end of 15 January 2027 in South Africa */
+if (Date.now() < Date.parse('2027-01-16T00:00:00+02:00')) document.documentElement.classList.add('has-offer');
 (function(){ var d = document.documentElement, seen = false;
   try { seen = sessionStorage.getItem('pg-loader') === '1'; } catch (e) {}
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || (seen && location.hash !== '#loader')) return;
@@ -376,7 +376,7 @@ p{margin:0;text-wrap:pretty}
 
 <a class="offer" id="offer" href="#waitlist" data-waitlist-open>
   <span class="offer__badge">Opening offer</span>
-  <span class="offer__text">Sign up before January 1st and <em>pay no registration fee</em></span>
+  <span class="offer__text">Sign up by January 15th and <em>pay no registration fee</em></span>
   <svg class="offer__arrow" viewBox="0 0 32 16" width="26" height="13" aria-hidden="true"><path d="M0 8h30M23 1l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
 </a>
 
