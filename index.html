@@ -29,7 +29,7 @@
 if (Date.now() < Date.parse('2027-01-16T00:00:00+02:00')) document.documentElement.classList.add('has-offer');
 (function(){ var d = document.documentElement, seen = false;
   try { seen = sessionStorage.getItem('pg-loader') === '1'; } catch (e) {}
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || (seen && location.hash !== '#loader')) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || location.hash === '#join' || (seen && location.hash !== '#loader')) return;   /* the sign-up link skips the opening screen */
   d.classList.add('has-loader');
 })();</script>
 <style>
@@ -781,6 +781,12 @@ p{margin:0;text-wrap:pretty}
     var first = f.querySelector('input'); if (first) first.focus();
     return true;
   }
+  /* the short link prestigegymnastics.co.za/join lands on #join: open the form straight away, once (a reload then shows the normal page) */
+  function joinLink(){ if (location.hash !== '#join') return;
+    history.replaceState(null, '', location.pathname + location.search);
+    if (signup && signup.open) return;
+    if (!openSignup()) document.getElementById('waitlist').scrollIntoView(); }
+  joinLink(); addEventListener('hashchange', joinLink);
   /* a click on the backdrop closes a dialog */
   document.querySelectorAll('dialog').forEach(function(dlg){
     dlg.addEventListener('click', function(e){ if (e.target !== dlg) return; /* a key-press 'click' on a button inside reports 0,0 and must not close it */
