@@ -527,7 +527,7 @@ p{margin:0;text-wrap:pretty}
         </div>
       </form>
       <div class="form__done" id="form-done" hidden tabindex="-1">
-        <strong>Thank you.</strong>
+        <strong>Thank you, you’re on the list.</strong>
         <p>On the live site this goes straight to Lisa. This preview doesn't store anything.</p>
       </div>
       </div>
@@ -592,7 +592,7 @@ p{margin:0;text-wrap:pretty}
       </div>
     </form>
     <div class="form__done" hidden tabindex="-1">
-      <strong>Thank you.</strong>
+      <strong>Thank you, you’re on the list.</strong>
       <p>On the live site this goes straight to Lisa. This preview doesn't store anything.</p>
       <form method="dialog"><button class="btn" type="submit">Close</button></form>
     </div>
@@ -735,7 +735,7 @@ p{margin:0;text-wrap:pretty}
     var done = form.parentElement.querySelector('.form__done'), err = form.querySelector('.form__err'), btn = form.querySelector('.btn'), label = btn.textContent, intro = form.parentElement.querySelector('.waitlist__copy');
     if (LIVE){   /* the preview wording gives way to the real one */
       form.querySelector('.form__hint').innerHTML = 'Your details are used only for the waitlist. <button type="button" data-privacy-open>Privacy notice</button>';
-      done.querySelector('p').textContent = 'Lisa will contact you with the next steps.';
+      done.querySelector('p').textContent = 'We\u2019ve emailed you the details; please check your spam folder too.';
     }
     /* more than one child: 'Add another child' copies the three child fields; every added set can be removed again */
     var firstKid = form.querySelector('[data-kid]'), addBtn = form.querySelector('[data-add-kid]'), kidIds = 1;
