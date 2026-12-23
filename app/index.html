@@ -206,6 +206,8 @@
   .confirm p { margin: 0 0 12px; color: var(--soft); font-size: .95rem; }
   .confirm .two { margin: 12px 0 0; }
   .confirm .err { color: var(--no); font-size: .9rem; margin-top: 6px; }
+  .push-line { margin: 0 0 12px; color: var(--soft); font-size: .95rem; }
+  .two.one { grid-template-columns: 1fr; }
   .toast { position: fixed; left: 50%; bottom: calc(150px + var(--bottom)); z-index: 30; transform: translate(-50%, 20px); opacity: 0; background: var(--ink);
     color: #fff; padding: 12px 20px; border-radius: 99px; font: 500 .92rem var(--font); transition: all .2s; pointer-events: none; white-space: nowrap; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -559,8 +561,72 @@ function home() {
     stat('reg/call', '--st-call', 'Needs a call', 'New sign-ups and Pending families', count('call')) +
     stat('reg/register', '--st-register', 'Waiting for registration', 'Approved, form not in yet', count('register')) +
     stat('reg/pay', '--st-pay', 'Waiting for payment', 'Approved and registered', count('pay')) +
-    stat('members', '--st-missed', 'Missing classes', 'Missed 2 or more in a row', toFollow);
+    stat('members', '--st-missed', 'Missing classes', 'Missed 2 or more in a row', toFollow) +
+    '<div id="push"></div>';
+  drawPush();
 }
+
+/* ================= Notifications for new sign-ups (this phone) =================
+   sw.js shows them; the notify function in Supabase sends them; push_on / push_off add or remove this phone. */
+const push = { reg: null, key: '', on: false, busy: false };
+const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const bytes = b => Uint8Array.from(atob(b.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function savePush(sub) {
+  const j = sub.toJSON(), { error } = await sb.rpc('push_on', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+  if (error) throw error;
+}
+async function startPush() {   // after sign-in: get ready, and refresh this phone's entry if it is already on
+  if (TEST || !canPush()) return drawPush();
+  try {
+    push.reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+    const res = await fetch(SUPABASE_URL + '/functions/v1/smooth-task');
+    push.key = res.ok ? (await res.json()).key || '' : '';
+    const sub = await push.reg.pushManager.getSubscription();
+    if (sub && Notification.permission === 'granted') { await savePush(sub); push.on = true; }
+  } catch (err) { console.error(err); }
+  drawPush();
+}
+function drawPush() {
+  const box = $('#push'); if (!box || TEST) return;
+  const card = (text, buttons) => { box.innerHTML = '<div class="group-title">Notifications</div><p class="push-line">' + text + '</p>' + (buttons || ''); };
+  const off = push.busy ? ' disabled' : '';
+  if (!canPush()) { if (isIos) card('To get a notification for each new sign-up, open this app from the icon on your Home Screen.'); else box.innerHTML = ''; return; }
+  if (!push.key) { box.innerHTML = ''; return; }
+  if (Notification.permission === 'denied') return card('Notifications are blocked on this phone. Turn them on in Settings, under Notifications, then Prestige.');
+  if (push.on) return card('On for this phone: you hear about each new sign-up.', '<div class="two"><button class="btn" data-push="off"' + off + '>Turn off</button><button class="btn dark" data-push="test"' + off + '>Send a test</button></div>');
+  card('Get a notification on this phone for each new sign-up.', '<div class="two one"><button class="btn dark" data-push="on"' + off + '>Turn on notifications</button></div>');
+}
+async function dropPush() {
+  const sub = push.reg && await push.reg.pushManager.getSubscription();
+  if (sub) { await sb.rpc('push_off', { p_endpoint: sub.endpoint }); await sub.unsubscribe(); }
+  push.on = false;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-push]'); if (!b || push.busy) return;
+  const asked = b.dataset.push === 'on' ? Notification.requestPermission() : null;   // iPhones only allow this straight from the tap
+  push.busy = true; drawPush();
+  try {
+    if (asked) {
+      if (await asked === 'granted') {
+        const sub = await push.reg.pushManager.getSubscription() || await push.reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(push.key) });
+        await savePush(sub); push.on = true; toast('Notifications are on');
+      }
+    } else if (b.dataset.push === 'off') { await dropPush(); toast('Notifications are off'); }
+    else {
+      const { data } = await sb.auth.getSession();
+      const res = await fetch(SUPABASE_URL + '/functions/v1/smooth-task', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + data.session.access_token }, body: '{"test":true}' });
+      const j = res.ok ? await res.json() : {};
+      toast(j.sent ? 'Test sent' : 'The test did not go through');
+    }
+  } catch (err) { console.error(err); toast('That did not work. Please try again.'); }
+  push.busy = false; drawPush();
+});
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', async e => {   // tapped a notification while the app was open
+  if (!e.data || e.data.go !== 'reg/call' || !signedIn) return;
+  try { await loadAll(); } catch (err) {}
+  if (location.hash === '#reg/call') render(); else go('reg/call');
+});
 const firstDay = () => (!TEST && today() < CLASSES_START) ? CLASSES_START : today();
 function nextClass() {
   const now = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Africa/Johannesburg' }).format(new Date());
@@ -813,6 +879,7 @@ async function enter(session) {
   try { await loadAll(); } catch (err) { console.error(err); return showLogin('This login has no access to the club app.'); }
   $('#login').classList.add('hidden'); $('#loading').classList.add('hidden');
   render();
+  startPush();
 }
 $('#login-form').addEventListener('submit', async e => {
   e.preventDefault();
@@ -827,7 +894,7 @@ $('#login-form').addEventListener('submit', async e => {
 });
 document.addEventListener('click', async e => {
   if (!e.target.closest('.avatar') || TEST) return;
-  if (confirm('Sign out of the club app?')) { signedIn = false; await sb.auth.signOut(); CACHE = { fams: [], att: {} }; location.hash = 'home'; showLogin(); }
+  if (confirm('Sign out of the club app?')) { signedIn = false; try { await dropPush(); } catch (err) {} await sb.auth.signOut(); CACHE = { fams: [], att: {} }; location.hash = 'home'; showLogin(); }
 });
 document.addEventListener('visibilitychange', async () => {   // fresh data when the app comes back to the front
   if (document.visibilityState !== 'visible' || TEST || !sb || !signedIn || Date.now() - loadedAt < 30000) return;
