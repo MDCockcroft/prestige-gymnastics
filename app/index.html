@@ -244,6 +244,63 @@
     color: #fff; padding: 12px 20px; border-radius: 99px; font: 500 .92rem var(--font); transition: all .2s; pointer-events: none; white-space: nowrap; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
   @media (display-mode: standalone) { main { padding-bottom: calc(110px + var(--bottom)); } .sticky-save { bottom: calc(14px + var(--bottom)); } .toast { bottom: calc(100px + var(--bottom)); } }
+  .side-logo { display: none; }
+
+  /* Laptop: menu down the left, two columns where they help. Phones never reach this. */
+  @media (min-width: 900px) {
+    body { --side: 236px; --gut: max(44px, calc((100vw - var(--side) - 1060px) / 2)); padding-left: var(--side); font-size: 16px; }
+    main { max-width: none; padding: 8px var(--gut) 64px; }
+
+    .tabbar, body.detail-class .tabbar { display: flex; flex-direction: column; gap: 4px; right: auto; top: 0; width: var(--side); padding: 32px 16px; border-top: 0; border-right: 1px solid var(--line); background: #fff; }
+    .side-logo { display: block; width: 136px; height: auto; margin: 0 12px 34px; }
+    .tabbar button { flex-direction: row; gap: 14px; padding: 11px 12px; border-radius: 10px; font-size: .98rem; color: var(--soft); transition: background .15s, color .15s; }
+    .tabbar button:hover { background: var(--fill); color: var(--ink); }
+    .tabbar button.on { background: var(--fill); color: var(--ink); font-weight: 500; }
+    .tabbar .ti { display: grid; } .tabbar .ti svg { width: 22px; height: 22px; }
+
+    header.bar { padding: 22px var(--gut) 16px; }
+    header.bar.big { padding-top: 40px; flex-wrap: nowrap; }
+    header.bar.big h1 { order: 0; flex: 1; margin: 0; font-size: 2rem; }
+    header.bar.big .spacer { display: none; }
+    header.bar.big .avatar { order: 5; }
+    header.bar h1 { font-size: 1.3rem; }
+    #back { margin-left: -10px; }
+
+    .today-head { float: right; padding-top: 40px; } .today-head img { display: none; }
+    .greet { padding: 40px 0 8px; }
+    .hero { padding: 26px 24px; }
+
+    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; align-content: start; }
+    .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 64px; align-items: start; }
+    .fam-main > :first-child .box:first-child { margin-top: 14px; }
+    .page-edit main, .page-message main, .page-class main, .page-member main { padding-top: 24px; } .page-edit details.box { max-width: 760px; }
+    .segs { margin: 2px 0 12px; padding: 4px 0; flex-wrap: wrap; }
+    .search { max-width: 520px; }
+    #hits { margin-top: 4px; } #hits .empty { grid-column: 1 / -1; }
+
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; align-items: start; max-width: 760px; }
+    .fields .whole, .fields .fee-note { grid-column: 1 / -1; }
+    .page-edit main > .two, .page-edit .edit-err { max-width: 760px; }
+    .page-message main { padding-right: max(var(--gut), calc(100vw - var(--side) - var(--gut) - 680px)); }
+    .three { max-width: 480px; }
+    .confirm.form { max-width: 520px; }
+
+    .card, .row, .seg, .btn, .hero { transition: background .15s, border-color .15s, opacity .15s; }
+    button.card:hover .name, button.row:not(:disabled):hover .name { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+    .btn { min-height: 46px; } .btn:not(.dark):not(.on):hover { border-color: var(--ink); } .btn.dark:hover, button.hero:hover { background: #2B2B2B; }
+    .seg:not([aria-pressed="true"]):hover { background: #EBEBEB; }
+    .btn.small { min-height: 40px; }
+    .sticky-save { bottom: 24px; max-width: 320px; }
+    .toast { bottom: 32px; left: calc(50% + var(--side) / 2); }
+  }
+  @media (min-width: 1100px) {
+    .today { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto 1fr; column-gap: 64px; grid-template-areas: "do class" "do more"; margin-top: 12px; }
+    .today-class { grid-area: class; } .today-do { grid-area: do; } .today-more { grid-area: more; }
+    .split { display: grid; grid-template-columns: minmax(0, 1fr) 380px; column-gap: 64px; align-items: start; }
+    .split-side { grid-column: 2; grid-row: 1; } .split-main { grid-column: 1; grid-row: 1; } .split-main > .group-title:first-child { margin-top: 6px; }
+    .fam { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 64px; align-items: start; padding-top: 14px; }
+  }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -262,6 +319,7 @@
 </header>
 <main id="view"></main>
 <nav class="tabbar" id="tabbar" aria-label="Sections">
+  <img class="side-logo" src="logo-ink.png" alt="Prestige Gymnastics">
   <button type="button" data-tab="home"><span class="ti" data-icon="home"></span><span>Today</span></button>
   <button type="button" data-tab="reg/call"><span class="ti" data-icon="reg"></span><span>Registrations</span></button>
   <button type="button" data-tab="pay"><span class="ti" data-icon="pay"></span><span>Payments</span></button>
@@ -778,12 +836,14 @@ function header(title, sub, opts) {
   $('#bar').classList.toggle('lined', !top);
 }
 let currentPage = 'home';
+const WIDE = matchMedia('(min-width: 1100px)');   // room for two columns; the same width is used in the styles
 const TAB_OF = { home: 'home', reg: 'reg/call', family: 'reg/call', edit: 'reg/call', message: 'home', pay: 'pay', classes: 'classes', class: 'classes', members: 'members', member: 'members' };
 function render() {
   const [p, a, b] = (location.hash.slice(1) || 'home').split('/').map(decodeURIComponent);
   window.scrollTo(0, 0);
   currentPage = p || 'home';
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === TAB_OF[currentPage]));
+  document.body.className = document.body.className.replace(/\bpage-\w+/g, '').trim() + ' page-' + currentPage.replace(/\W/g, '');
   document.body.classList.toggle('detail-class', currentPage === 'class');
   area({ reg: 'reg', family: 'reg', edit: 'reg', pay: 'pay', classes: 'cls', class: 'cls', members: 'mem', member: 'mem' }[p] || null);
   ({ home, reg, pay, classes, class: klass, members: membersView, member: memberView, family, edit, message }[p] || home)(a, b);
@@ -802,19 +862,19 @@ function home() {
     '<span class="main"><span class="name">' + label + '</span><span class="line">' + sub + '</span></span></button>';
   $('#view').innerHTML = '<div class="today-head"><span class="avatar">' + (me === 'Michael' ? 'MC' : 'LC') + '</span><img src="logo-ink.png" alt="Prestige Gymnastics"></div>' +
     '<div class="greet"><b>' + hello + ', ' + me + '</b><span>' + f3.format(new Date()) + '</span></div>' +
-    (next && next.date === today()
+    '<div class="today"><div class="today-class">' + (next && next.date === today()
       ? '<button type="button" class="hero" data-go="class/' + next.date + '/' + encodeURIComponent(next.group) + '"><small>Next class</small><b>' + esc(next.group) + '</b>' +
         '<span>Today · ' + esc(next.time) + '</span><em>Take attendance</em></button>'
       : '<button type="button" class="hero" data-go="classes"><small>Today</small><b>' + ((CLASS_DAYS[weekday(today())] && (TEST || today() >= CLASSES_START)) ? 'Classes done for today' : 'No class today') + '</b>' +
         (next ? '<span>Next class: ' + esc(dayLabel(next.date)) + ' · ' + esc(next.group) + ' · ' + esc(next.time.slice(0, 5)) + '</span>' : '') + '</button>') +
-    '<div class="group-title">To do</div>' +
+    '</div><div class="today-do"><div class="group-title">To do</div>' +
     stat('reg/call', '--st-call', 'Needs a call', 'New sign-ups and Pending families', count('call')) +
     stat('reg/register', '--st-register', 'Waiting for registration', 'Approved, form not in yet', count('register')) +
     stat('reg/pay', '--st-pay', 'Waiting for payment', 'Approved and registered', count('pay')) +
     (store.bank().status.tried_at ? stat('pay', '--st-pay', 'Deposits to confirm', 'New money in the club account', openDeps().length) : '') +
     stat('pay', '--st-pay', 'Late payments', 'More than ' + LATE_AFTER + ' days past the due date', all.filter(f => ['pay', 'paid'].includes(stage(f)) && standing(f, today()).state === 'late').length) +
     stat('members', '--st-missed', 'Missing classes', 'Missed 2 or more in a row', toFollow) +
-    '<div class="group-title">Parents</div><button type="button" class="btn" data-go="message">Message parents</button><div id="push"></div>';
+    '</div><div class="today-more"><div class="group-title">Parents</div><button type="button" class="btn" data-go="message">Message parents</button><div id="push"></div></div></div>';
   drawPush();
 }
 
@@ -846,8 +906,8 @@ function drawPush() {
   if (!canPush()) { if (isIos) card('To get a notification for each new sign-up, open this app from the icon on your Home Screen.'); else box.innerHTML = ''; return; }
   if (!push.key) { box.innerHTML = ''; return; }
   if (Notification.permission === 'denied') return card('Notifications are blocked on this phone. Turn them on in Settings, under Notifications, then Prestige.');
-  if (push.on) return card('On for this phone: you hear about each new sign-up.', '<div class="two"><button class="btn" data-push="off"' + off + '>Turn off</button><button class="btn dark" data-push="test"' + off + '>Send a test</button></div>');
-  card('Get a notification on this phone for each new sign-up.', '<div class="two one"><button class="btn dark" data-push="on"' + off + '>Turn on notifications</button></div>');
+  if (push.on) return card('On for this device: you hear about each new sign-up.', '<div class="two one"><button class="btn" data-push="off"' + off + '>Turn off notifications</button></div>');
+  card('Get a notification on this device for each new sign-up.', '<div class="two one"><button class="btn dark" data-push="on"' + off + '>Turn on notifications</button></div>');
 }
 async function dropPush() {
   const sub = push.reg && await push.reg.pushManager.getSubscription();
@@ -865,12 +925,6 @@ document.addEventListener('click', async e => {
         await savePush(sub); push.on = true; toast('Notifications are on');
       }
     } else if (b.dataset.push === 'off') { await dropPush(); toast('Notifications are off'); }
-    else {
-      const { data } = await sb.auth.getSession();
-      const res = await fetch(SUPABASE_URL + '/functions/v1/smooth-task', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + data.session.access_token }, body: '{"test":true}' });
-      const j = res.ok ? await res.json() : {};
-      toast(j.sent ? 'Test sent' : 'The test did not go through');
-    }
   } catch (err) { console.error(err); toast('That did not work. Please try again.'); }
   push.busy = false; drawPush();
 });
@@ -902,7 +956,7 @@ function reg(which) {
   if (which === 'call') items.sort((a, b) => (pendingBack(b) - pendingBack(a)) || (new Date(a.received) - new Date(b.received)));
   else if (which === 'paid') items.sort((a, b) => new Date(b.paid_at) - new Date(a.paid_at));
   else items.sort((a, b) => new Date(a.outcome_at) - new Date(b.outcome_at));
-  h += items.length ? items.map(familyCard).join('') : '<div class="empty">Nobody here right now.</div>';
+  h += items.length ? '<div class="cards">' + items.map(familyCard).join('') + '</div>' : '<div class="empty">Nobody here right now.</div>';
   const keep = $('.segs') ? $('.segs').scrollLeft : 0;   // keep the chip row where it was
   $('#view').innerHTML = h;
   const row = $('.segs'), on = row && row.querySelector('[aria-pressed="true"]');
@@ -928,7 +982,7 @@ function searchView(all) {
     const text = [f.parent_name, f.email, f.ref].concat(f.registration ? f.registration.gymnasts.map(g => g.first + ' ' + g.surname) : []).join(' ').toLowerCase();
     return text.includes(q) || (digits.length >= 3 && String(f.whatsapp).replace(/\D/g, '').includes(digits));
   });
-  h += '<div id="hits">' + (query ? (hit.length ? hit.map(familyCard).join('') : '<div class="empty">No match.</div>') : '') + '</div>';
+  h += '<div id="hits" class="cards">' + (query ? (hit.length ? hit.map(familyCard).join('') : '<div class="empty">No match.</div>') : '') + '</div>';
   $('#view').innerHTML = h;
   const i = $('#search'); i.focus(); i.setSelectionRange(i.value.length, i.value.length);
 }
@@ -936,6 +990,12 @@ $('#search-btn').addEventListener('click', () => { searchOn = !searchOn; query =
 document.addEventListener('input', e => { if (e.target.id === 'search') { query = e.target.value.trim(); searchView(store.all()); } });
 
 /* ================= Family page ================= */
+/* Phone: one column, in reading order. Laptop: who she is on the right, what to do on the left. Moves the parts, so nothing typed is lost. */
+function placeFamily() {
+  const main = $('.fam-main'), side = $('.fam-side'); if (!main) return;
+  ['who', 'do', 'girls', 'more', 'edit'].map(k => document.querySelector('[data-part="' + k + '"]')).forEach(p => (WIDE.matches && ['who', 'girls', 'edit'].includes(p.dataset.part) ? side : main).append(p));
+}
+WIDE.addEventListener('change', placeFamily);
 function family(id) {
   const f = store.get(id); if (!f) return home();
   searchOn = false;
@@ -951,8 +1011,8 @@ function family(id) {
     declined: 'Declined on ' + short(f.outcome_at) + '.',
   }[s];
   const tone = 'st-' + s;
-  let h = '<div class="status ' + tone + '">' + esc(lead) + '</div>' + (f.outcome === 'pending' && f.pending_note ? '<p class="lead" style="margin-top:-4px">' + esc(f.pending_note) + '</p>' : '');
-  h += contactButtons(f.whatsapp);
+  let h = '<div data-part="who"><div class="status ' + tone + '">' + esc(lead) + '</div>' + (f.outcome === 'pending' && f.pending_note ? '<p class="lead" style="margin-top:-4px">' + esc(f.pending_note) + '</p>' : '');
+  h += contactButtons(f.whatsapp) + '</div><div data-part="do">';
   const outcomeButtons = '<div class="three">' + ['approved', 'pending', 'declined'].map(o =>
     '<button type="button" class="btn ' + o + (f.outcome === o ? ' on' : '') + '" data-outcome="' + o + '" aria-pressed="' + (f.outcome === o) + '">' + o[0].toUpperCase() + o.slice(1) + '</button>').join('') + '</div>';
   if (s === 'pay' || s === 'paid') {
@@ -961,10 +1021,10 @@ function family(id) {
     h += '<div class="box"><h2>After the call</h2>' + outcomeButtons + '<div class="confirm" id="confirm"></div></div>';
   }
 
-  h += '<div class="box"><h2>' + (r ? (r.gymnasts.length > 1 ? 'The girls' : 'The gymnast') : (f.children.length > 1 ? 'The girls' : 'Her daughter')) + '</h2>' +
+  h += '</div><div data-part="girls"><div class="box"><h2>' + (r ? (r.gymnasts.length > 1 ? 'The girls' : 'The gymnast') : (f.children.length > 1 ? 'The girls' : 'Her daughter')) + '</h2>' +
     (r ? r.gymnasts.map(g => '<div class="girl"><b>' + esc(g.first + ' ' + g.surname) + '</b>, ' + age(g.birth_date) + '<div>' + esc(g.class) + ' · ' + esc(g.days) + '</div>' +
       (hasMed(g) ? '<div class="medical">Medical: ' + esc(g.medical) + '</div>' : '') + '</div>').join('')
-      : f.children.map(c => '<div class="girl"><b>Age ' + esc(c.child_age) + '</b><div>' + esc(c.days) + ' · ' + esc(c.level) + '</div></div>').join('')) + '</div>';
+      : f.children.map(c => '<div class="girl"><b>Age ' + esc(c.child_age) + '</b><div>' + esc(c.days) + ' · ' + esc(c.level) + '</div></div>').join('')) + '</div></div><div data-part="more">';
 
   if (r) {
     const person = (p, label) => p ? '<h3>' + label + '</h3><dl><dt>Name</dt><dd>' + esc(p.first + ' ' + p.surname) + ' (' + esc(p.relationship) + ')</dd><dt>Cell</dt><dd><a href="tel:+' + intl(p.cell) + '">' + esc(p.cell) + '</a></dd>' +
@@ -980,8 +1040,9 @@ function family(id) {
   h += '<details class="box"' + (f.notes.length ? '' : '') + '><summary>Notes' + (f.notes.length ? ' (' + f.notes.length + ')' : '') + '</summary><div class="in"><textarea id="note-text" placeholder="What was said on the call…"></textarea>' +
     '<button type="button" class="btn dark" data-act="note" style="margin-top:8px">Save note</button><ul class="log">' +
     f.notes.map(n => '<li class="' + (n.kind === 'event' ? 'event' : '') + '"><small>' + esc(n.by) + ' · ' + esc(f4.format(new Date(n.at))) + '</small>' + esc(n.text) + '</li>').join('') + '</ul></div></details>';
-  h += '<button type="button" class="btn" style="margin-top:26px" data-go="edit/' + f.id + '">Change details</button>';
-  $('#view').innerHTML = h;
+  h += '</div><div data-part="edit"><button type="button" class="btn" style="margin-top:26px" data-go="edit/' + f.id + '">Change details</button></div>';
+  $('#view').innerHTML = '<div class="fam"><div class="fam-main">' + h + '</div><div class="fam-side"></div></div>';
+  placeFamily();
   $('#view').dataset.family = id;
 }
 
@@ -1012,11 +1073,11 @@ function edit(id) {
   editing = { old, start: JSON.parse(JSON.stringify(f)), f, tie, busy: false };
   const pick = (k, list, v) => '<select data-k="' + k + '">' + (list.includes(v) ? '' : '<option value="' + esc(v) + '">' + esc(v || 'Choose…') + '</option>') + list.map(o => '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
   const box = ([k, label, kind]) => { const v = readAt(f, k), t = kind.replace('?', '');
-    return '<label class="field">' + label + (kind === 'class' ? pick(k, GROUPS.map(x => x.name), v) : kind === 'days' ? pick(k, ['Mondays', 'Wednesdays', 'Mondays and Wednesdays'], v) : kind === 'plan' ? pick(k, PLANS, v) :
+    return '<label class="field' + (kind === 'long' ? ' whole' : '') + '">' + label + (kind === 'class' ? pick(k, GROUPS.map(x => x.name), v) : kind === 'days' ? pick(k, ['Mondays', 'Wednesdays', 'Mondays and Wednesdays'], v) : kind === 'plan' ? pick(k, PLANS, v) :
       kind === 'long' ? '<textarea data-k="' + k + '" placeholder="None">' + esc(v) + '</textarea>' :
       '<input data-k="' + k + '" type="' + ({ cell: 'tel', email: 'email', date: 'date' }[t] || 'text') + '"' + (t === 'date' ? ' max="' + today() + '"' : '') + ' autocomplete="off"' + (t === 'email' ? ' autocapitalize="off"' : '') + ' value="' + esc(v) + '">') + '</label>' + (kind === 'days' || kind === 'plan' ? '<p class="fee-note" data-fee></p>' : ''); };
   $('#view').innerHTML = '<p class="lead">' + (r ? 'The signed registration form stays as the parent sent it. Changes here are used from now on.' : 'She registers through her link, so only the contact details are here for now.') + '</p>' +
-    editFields(f, tie).map(([title, boxes], i) => r && i >= r.gymnasts.length && title !== 'Who the club contacts' ? '<details class="box"><summary>' + esc(title) + '</summary><div class="in">' + boxes.map(box).join('') + '</div></details>' : '<div class="box"><h2>' + esc(title) + '</h2>' + boxes.map(box).join('') + '</div>').join('') +
+    editFields(f, tie).map(([title, boxes], i) => r && i >= r.gymnasts.length && title !== 'Who the club contacts' ? '<details class="box"><summary>' + esc(title) + '</summary><div class="in fields">' + boxes.map(box).join('') + '</div></details>' : '<div class="box"><h2>' + esc(title) + '</h2><div class="fields">' + boxes.map(box).join('') + '</div></div>').join('') +
     '<div class="edit-err hidden" id="edit-err" role="alert"></div><div class="two" style="margin-top:26px"><button type="button" class="btn" data-edit="cancel">Cancel</button><button type="button" class="btn dark" data-edit="save">Save changes</button></div>';
 }
 /* What is typed now, on a copy, with the contact details following Parent 1 where they were the same */
@@ -1170,9 +1231,9 @@ function pay() {
       '</span><span class="line">' + esc(line) + '</span></span></button>' + (['late', 'due'].includes(x.state) ? '<button type="button" class="btn small" data-pay="' + payKey(f, d) + '" aria-label="Record payment from ' + esc(f.parent_name) + '">Paid</button>' : '') + '</div>';
   };
   const group = (title, state, flag) => { const l = fams.filter(y => y.x.state === state); return l.length ? '<div class="group-title' + (flag ? ' flag' : '') + '">' + title + '</div>' + l.map(row).join('') : ''; };
-  $('#view').innerHTML = '<div class="hero sum"><small>Still to come in, up to the end of ' + month + '</small><b>' + R(m.due) + '</b><span>' + (m.late ? R(m.late) + ' of it is late' : m.due ? 'Nothing is late' : 'Everyone is up to date') + '</span><span>' + R(m.came) + ' received in ' + month + '</span>' + (toFill ? '<span>Not counted: ' + toFill + (toFill === 1 ? ' family' : ' families') + ' to work out</span>' : '') + '</div>' +
-    bankBox() + group('Late', 'late', true) + group('Work out the amount', 'amount') + group('Due now', 'due') + group('Up to date', 'ok') +
-    '<p class="lead" style="font-size:.85rem;margin-top:22px">Late means more than ' + LATE_AFTER + ' days past the due date. ' + (store.bank().status.tried_at ? 'Payments can take a little while to show here after they reach the bank.' : 'Check the club account before you tap Paid.') + '</p>';
+  $('#view').innerHTML = '<div class="split"><div class="split-side"><div class="hero sum"><small>Still to come in, up to the end of ' + month + '</small><b>' + R(m.due) + '</b><span>' + (m.late ? R(m.late) + ' of it is late' : m.due ? 'Nothing is late' : 'Everyone is up to date') + '</span><span>' + R(m.came) + ' received in ' + month + '</span>' + (toFill ? '<span>Not counted: ' + toFill + (toFill === 1 ? ' family' : ' families') + ' to work out</span>' : '') + '</div>' +
+    bankBox() + '</div><div class="split-main">' + group('Late', 'late', true) + group('Work out the amount', 'amount') + group('Due now', 'due') + group('Up to date', 'ok') +
+    '<p class="lead" style="font-size:.85rem;margin-top:22px">Late means more than ' + LATE_AFTER + ' days past the due date. ' + (store.bank().status.tried_at ? 'Payments can take a little while to show here after they reach the bank.' : 'Check the club account before you tap Paid.') + '</p></div></div>';
 }
 
 /* The Payment part of a family's page: this term, anything still open from before, and the next one coming */
@@ -1325,7 +1386,7 @@ function classes() {
     const pill = rec ? rec.present.length + ' of ' + exp.length + ' here' : exp.length + (exp.length === 1 ? ' girl' : ' girls');
     return '<button type="button" class="card" data-go="class/' + d + '/' + encodeURIComponent(gr.name) + '">' + thumb(gr.name.replace('Ages ', '').replace(' and up', '+').replace(' to ', '–'), rec ? 'paid' : 'class') + '<span class="main"><span class="meta" style="color:var(--st-' + (rec ? 'paid' : 'class') + ')">' + esc(rec ? 'Attendance taken' : gr.time.replace(' to ', ' – ')) + '</span><span class="name">' + esc(gr.name) + '</span><span class="line">' + esc(pill) + '</span></span></button>';
   }).join('');
-  $('#view').innerHTML = days.map(d => block(d)).join('') + (past.length ? '<div class="group-title" style="margin-top:30px">Earlier</div>' : '') +
+  $('#view').innerHTML = '<div class="duo">' + days.map(d => '<div>' + block(d) + '</div>').join('') + '</div>' + (past.length ? '<div class="group-title" style="margin-top:30px">Earlier</div>' : '') +
     past.map(d => '<details class="box"><summary>' + esc(f2.format(dateOf(d))) + '</summary><div class="in" style="padding-top:0">' + block(d, true).replace(/<div class="group-title">.*?<\/div>/, '') + '</div></details>').join('');
 }
 /* Who to list for a class: a saved past class keeps its own list; today and later follow the girls' class and days now */
@@ -1342,10 +1403,10 @@ function klass(d, group) {
   if (!ticked || ticked.key !== d + '|' + group) ticked = { key: d + '|' + group, set: new Set(rec ? rec.present : []) };
   const future = d > today();
   let h = '<p class="lead">' + (future ? exp.length + (exp.length === 1 ? ' girl' : ' girls') + ' expected.' : rec ? 'Saved by ' + esc(rec.by) + ' at ' + esc(f4.format(new Date(rec.saved_at))) + '. Tap to change.' : 'Tap each girl who is here.') + '</p>';
-  h += exp.length ? exp.map(m => '<button type="button" class="row" data-tick="' + m.gid + '" aria-pressed="' + ticked.set.has(m.gid) + '"' + (future ? ' disabled' : '') + '>' +
+  h += exp.length ? '<div class="cards">' + exp.map(m => '<button type="button" class="row" data-tick="' + m.gid + '" aria-pressed="' + ticked.set.has(m.gid) + '"' + (future ? ' disabled' : '') + '>' +
     (future ? '' : '<span class="tick">' + ICON.tick + '</span>') + '<span class="main"><span class="name" style="display:block">' + esc(m.first + ' ' + m.surname) + '</span>' +
     (flagged(m) ? '<span class="line" style="display:block;color:var(--wait)">Missed her last ' + attendance(m).inARow + ' classes</span>' : '') +
-    (hasMed(m) ? '<span class="line" style="display:block;color:var(--no)">Medical: ' + esc(m.medical) + '</span>' : '') + '</span></button>').join('')
+    (hasMed(m) ? '<span class="line" style="display:block;color:var(--no)">Medical: ' + esc(m.medical) + '</span>' : '') + '</span></button>').join('') + '</div>'
     : '<div class="empty">No members in this class yet.</div>';
   if (!future && exp.length) h += '<div class="sticky-save"><button type="button" class="btn dark" data-act="save-att">Save: ' + ticked.set.size + ' of ' + exp.length + ' here</button></div>';
   $('#view').innerHTML = h;
@@ -1361,8 +1422,8 @@ function membersView() {
     '<span class="main"><span class="meta" style="color:var(--st-' + (bad ? 'missed' : 'paid') + ')">' + (bad ? 'Missed her last ' + a.inARow : a.total ? a.here + ' of ' + a.total + ' classes' : 'No classes yet') + '</span><span class="name">' + esc(m.first + ' ' + m.surname) + '</span>' +
     (a.total ? dots(a.seq, 12) : '') + '</span></button>'; };
   const follow = ms.filter(flagged), rest = ms.filter(m => !flagged(m));
-  $('#view').innerHTML = (follow.length ? '<div class="group-title flag" style="margin-top:8px">Missed 2 or more in a row</div>' + follow.map(card).join('') : '') +
-    GROUPS.map(gr => { const l = rest.filter(m => m.class === gr.name); return l.length ? '<div class="group-title">' + esc(gr.name) + '</div>' + l.map(card).join('') : ''; }).join('') ||
+  $('#view').innerHTML = (follow.length ? '<div class="group-title flag" style="margin-top:8px">Missed 2 or more in a row</div><div class="cards">' + follow.map(card).join('') + '</div>' : '') +
+    GROUPS.map(gr => { const l = rest.filter(m => m.class === gr.name); return l.length ? '<div class="group-title">' + esc(gr.name) + '</div><div class="cards">' + l.map(card).join('') + '</div>' : ''; }).join('') ||
     '<div class="empty">No members yet. Families show up here once they have paid.</div>';
 }
 function memberView(gid) {
@@ -1370,13 +1431,13 @@ function memberView(gid) {
   const f = store.get(m.fid), a = attendance(m);
   $('#bar').classList.remove('hidden');
   header(m.first + ' ' + m.surname, m.class + ' · ' + m.days);
-  let h = (a.inARow >= 2 ? '<div class="status no">Missed her last ' + a.inARow + ' classes</div>' : '') +
+  let h = '<div class="duo"><div>' + (a.inARow >= 2 ? '<div class="status no">Missed her last ' + a.inARow + ' classes</div>' : '') +
     '<div class="box"><h2>Attendance</h2>' + (a.total ? '<div class="big"><b>' + a.here + ' of ' + a.total + '</b><span>classes</span></div>' + dots(a.seq, 24, 'big-dots') +
     '<div class="legend"><span><i></i>There</span><span><i class="x"></i>Missed</span></div>' : '<p class="lead" style="margin:0">No classes yet.</p>') + '</div>';
   if (a.missed.length) h += '<div class="box"><h2>Classes she missed</h2><ul class="missed">' + a.missed.map(d => '<li>' + esc(f3.format(dateOf(d))) + '</li>').join('') + '</ul></div>';
-  h += '<div class="box"><h2>Parent</h2><p style="margin:0 0 12px">' + esc(f.parent_name) + '</p>' + contactButtons(f.whatsapp).replace('class="two"', 'class="two" style="margin:0"') + '</div>';
+  h += '</div><div><div class="box"><h2>Parent</h2><p style="margin:0 0 12px">' + esc(f.parent_name) + '</p>' + contactButtons(f.whatsapp).replace('class="two"', 'class="two" style="margin:0"') + '</div>';
   if (hasMed(m)) h += '<div class="medical" style="margin-bottom:12px">Medical: ' + esc(m.medical) + '</div>';
-  h += '<button type="button" class="btn" data-go="family/' + f.id + '">Family and registration</button>';
+  h += '<button type="button" class="btn" data-go="family/' + f.id + '">Family and registration</button></div></div>';
   $('#view').innerHTML = h;
 }
 
