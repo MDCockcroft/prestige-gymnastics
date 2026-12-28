@@ -146,6 +146,22 @@
   .log li.event { color: var(--soft); }
   .search { width: 100%; padding: 13px 18px 13px 46px; border-radius: 99px; border: 0; background: var(--fill) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%23707072" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>') 16px center / 20px no-repeat; font-size: 17px; margin: 6px 0 12px; }
 
+  /* Payments */
+  .hero.sum { margin-top: 6px; }
+  .owes { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }
+  .owes .card { border-bottom: 0; flex: 1; min-width: 0; }
+  .btn.small { width: auto; flex: none; min-height: 44px; padding: 0 18px; font-size: .92rem; }
+  .part { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .part:first-of-type { border-top: 0; }
+  .part .main { flex: 1; min-width: 0; }
+  .part .main b { display: block; font-weight: 500; }
+  .part .main small { display: block; color: var(--soft); font-size: .92rem; margin-top: 1px; }
+  .part .main small.late { color: var(--st-missed); }
+  .term { font: 500 1rem var(--font); margin: 18px 0 2px; }
+  .field { display: block; font: 500 .9rem var(--font); color: var(--soft); margin: 0 0 12px; }
+  .field input { display: block; width: 100%; min-width: 0; margin-top: 6px; min-height: 50px; padding: 0 14px; border-radius: 10px; border: 1.5px solid #CACACB; background: #fff; color: var(--ink); font-size: 17px; -webkit-appearance: none; appearance: none; text-align: left; }
+  .confirm.in-list { margin: 0 0 14px; }
+
   /* Attendance */
   .big { display: flex; align-items: baseline; gap: 8px; }
   .big b { font: 500 2.6rem/1 var(--font); letter-spacing: -.02em; }
@@ -272,11 +288,13 @@ const FEES = {                                                     // [one day a
 };
 const PENDING_DAYS = 7;
 const CLASSES_START = '2027-02-01';   // first class (Michael, 23 Dec 2026); test mode ignores it
+const FULL_TERM_BEFORE = '2027-02-02T00:00:00+02:00';   // joins after 1 February = pays only the weeks that remain (Terms 3.2); same date in Code.gs
+const OPENING_OFFER_BEFORE = '2027-01-16T00:00:00+02:00';   // signed up before this = no registration fee; same date in Code.gs
 const DAY = 86400000;
 
 /* ================= Data (test version: this browser only) =================
    The real version swaps these two stores for the club's database; the screens stay the same. */
-const FKEY = 'prestige-club-test-v2', AKEY = 'prestige-club-attendance-v2';
+const FKEY = 'prestige-club-test-v3', AKEY = 'prestige-club-attendance-v2';
 let me = 'Lisa', myEmail = '';
 const TEST = /[?&]test\b/.test(location.search);
 const SUPABASE_URL = 'https://ueeprezzgbkgfycdkhno.supabase.co';
@@ -287,6 +305,9 @@ const testStore = {
   all() { const raw = localStorage.getItem(FKEY); if (raw) try { return JSON.parse(raw); } catch (e) {} seed(); return JSON.parse(localStorage.getItem(FKEY)); },
   get(id) { return store.all().find(f => f.id === id); },
   save(f) { const l = store.all(); l[l.findIndex(x => x.id === f.id)] = f; localStorage.setItem(FKEY, JSON.stringify(l)); },
+  pay(f, pay, member, note) { (f.payments = f.payments || []).push(pay); if (member) f.paid_at = new Date(pay.on + 'T00:00:00+02:00').toISOString(); logIt(f, note); store.save(f); },
+  undo(f, pay, leaves, note) { f.payments = (f.payments || []).filter(p => p.id !== pay.id); if (leaves) f.paid_at = null; logIt(f, note); store.save(f); },
+  setFees(f, term, amounts, note) { (f.fees = f.fees || {})[term] = amounts; (f.feesAt = f.feesAt || {})[term] = new Date().toISOString(); logIt(f, note); store.save(f); },
   att() { store.all(); try { return JSON.parse(localStorage.getItem(AKEY)) || {}; } catch (e) { return {}; } },
   saveAtt(key, rec) { const a = store.att(); a[key] = rec; localStorage.setItem(AKEY, JSON.stringify(a)); },
   reset() { localStorage.removeItem(FKEY); localStorage.removeItem(AKEY); },
@@ -298,11 +319,13 @@ function fromDb(r) {
   const reg = (r.registrations || []).sort((a, b) => new Date(b.received_at) - new Date(a.received_at))[0];
   const p = (pre) => reg && reg[pre + '_first_name'] ? { first: reg[pre + '_first_name'], surname: reg[pre + '_surname'] || '', relationship: reg[pre + '_relationship'] || '', cell: reg[pre + '_cell'] || '', email: reg[pre + '_email'] || '' } : null;
   return {
+    payments: (r.payments || []).filter(p => !p.undone_at).map(p => ({ id: p.id, term: p.term, part: p.part, seq: p.seq, amount: Number(p.amount), on: p.paid_on })),
+    fees: Object.fromEntries((r.fee_changes || []).map(c => [c.term, c.amounts.map(Number)])), feesAt: Object.fromEntries((r.fee_changes || []).map(c => [c.term, c.changed_at])),
     id: r.id, ref: r.ref, token: r.token, received: r.created_at, parent_name: r.parent_name, whatsapp: r.whatsapp, email: r.email,
     outcome: r.outcome, outcome_at: r.outcome_at, pending_note: r.pending_note || '', paid_at: r.paid_at, payment_email_at: r.payment_email_at, payment_reminder_at: r.payment_reminder_at, register_reminder_at: r.register_reminder_at,
     children: (r.waitlist_children || []).map(c => ({ child_age: c.child_age, level: c.level || '', days: c.days || '' })),
     registration: reg ? {
-      received: reg.received_at,
+      received: reg.received_at, first: r.registrations[r.registrations.length - 1].received_at,   // first: when this family first registered (a sister may be added later)
       gymnasts: (r.gymnasts || []).map(g => ({ id: g.id, first: g.first_name, surname: g.surname, birth_date: g.birth_date || '', id_number: g.id_number || '', school: g.school || '',
         grade: g.grade || '', class: g.class_group || '', days: g.days || '', level: g.level || '', medical: g.medical || '' })),
       p1: p('p1'), p2: p('p2'),
@@ -320,7 +343,7 @@ function loadAll() {   // one load at a time: a second call waits for the one al
 }
 async function loadAllNow() {
   const [f, a] = await Promise.all([
-    sb.from('families').select('*, waitlist_children(*), registrations(*), gymnasts(*), notes(*)').order('created_at'),
+    sb.from('families').select('*, waitlist_children(*), registrations(*), gymnasts(*), notes(*), payments(*), fee_changes(*)').order('created_at'),
     sb.from('class_sessions').select('*, attendance(*)'),
   ]);
   if (f.error || a.error) throw (f.error || a.error);
@@ -329,6 +352,8 @@ async function loadAllNow() {
   a.data.forEach(sx => { CACHE.att[sx.class_date + '|' + sx.class_group] = { present: sx.attendance.filter(x => x.present).map(x => x.gymnast_id), saved_at: sx.saved_at, by: nameOf(sx.saved_by) }; });
 }
 function failed(err) { console.error(err); toast('Not saved. Check your connection.'); loadAll().then(render).catch(() => {}); }
+const noted = (f, text) => { logIt(f, text); f.notes[0].id = 'here'; };   // the database writes this note itself
+const call = (name, args) => sb.rpc(name, args).then(({ error }) => { if (error) throw error; }).catch(failed);
 const dbStore = {
   all() { return CACHE.fams; },
   get(id) { return CACHE.fams.find(f => f.id === id); },
@@ -344,6 +369,15 @@ const dbStore = {
       }
     })().catch(failed);
   },
+  pay(f, pay, member, note) {   // the screen changes at once; the database does all of it together or none of it
+    f.payments.push(pay); if (member) f.paid_at = new Date(pay.on + 'T00:00:00+02:00').toISOString(); noted(f, note);
+    call('record_payment', { p_id: pay.id, p_family: f.id, p_term: pay.term, p_part: pay.part, p_seq: pay.seq, p_amount: pay.amount, p_paid_on: pay.on, p_member: member, p_note: note });
+  },
+  undo(f, pay, leaves, note) {
+    f.payments = f.payments.filter(p => p.id !== pay.id); if (leaves) f.paid_at = null; noted(f, note);
+    call('undo_payment', { p_id: pay.id, p_family: f.id, p_not_member: leaves, p_note: note });
+  },
+  setFees(f, term, amounts, note) { f.fees[term] = amounts; f.feesAt[term] = new Date().toISOString(); noted(f, note); call('set_fees', { p_family: f.id, p_term: term, p_amounts: amounts, p_note: note }); },
   att() { return CACHE.att; },
   saveAtt(key, rec, expected) {
     CACHE.att[key] = rec;
@@ -374,11 +408,89 @@ const daysSince = iso => Math.floor((Date.now() - new Date(iso).getTime()) / DAY
 const ago = iso => { const d = daysSince(iso); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 14 ? d + ' days ago' : short(iso); };
 const dayLabel = s => s === today() ? 'Today' : s === addDays(today(), 1) ? 'Tomorrow' : f2.format(dateOf(s));
 
+/* ================= Who owes what =================
+   Nothing here touches the screen or the database. Tested by club-app/test-payments.js. */
+const TERMS = [   // Terms 2.4 and 6.3. fullUntil: joins after this day = part-way, so Lisa works out the amount (Terms 3.2)
+  { key: '2027-1', name: 'Term 1', end: '2027-03-19', due: ['2027-01-13', '2027-02-01', '2027-03-01'], fullUntil: '2027-02-01' },   // classes start 1 February
+  { key: '2027-2', name: 'Term 2', end: '2027-06-25', due: ['2027-04-06', '2027-05-01', '2027-06-01'], fullUntil: '2027-04-06' },
+  { key: '2027-3', name: 'Term 3', end: '2027-09-22', due: ['2027-07-20', '2027-08-01', '2027-09-01'], fullUntil: '2027-07-20' },
+  { key: '2027-4', name: 'Term 4', end: '2027-12-08', due: ['2027-10-05', '2027-11-01', '2027-12-01'], fullUntil: '2027-10-05' },
+];
+const LATE_AFTER = 3;   // days after the due date before a payment counts as late (bank transfers take a day or two)
+const SOON = 7;         // days before the due date that it shows under "Due now"
+const REGISTRATION_FEE = 1000;
+const byInstalments = f => /instalment/i.test(f.registration.payment);
+const regFeeOf = f => new Date(f.received) < new Date(OPENING_OFFER_BEFORE) ? 0 : REGISTRATION_FEE;
+function feeEach(f) {   // one payment, all her girls together
+  const inst = byInstalments(f);
+  let sum = 0;
+  for (const g of f.registration.gymnasts) { const fee = (FEES[g.class] || [])[g.days.includes(' and ') ? 1 : 0]; if (!fee) return null; sum += inst ? fee.inst : fee.full; }
+  return sum || null;
+}
+const joinedOn = f => ymd(new Date([f.registration.first || f.registration.received, f.outcome_at].filter(Boolean).map(d => new Date(d).getTime()).sort((a, b) => b - a)[0]));
+/* The day another girl registered on the same family link, or '' */
+const addedOn = f => { const r = f.registration, last = ymd(new Date(r.received)); return r.first && last > ymd(new Date(r.first)) && last > joinedOn(f) ? last : ''; };
+/* Every payment from the term she joined: { term, name, part, of, date, amount, paid, left, payments, regFee }.
+   A term with { needs: true } is waiting for Lisa to fill in the amount. */
+function duesOf(f) {
+  const joined = joinedOn(f), added = addedOn(f), inst = byInstalments(f), each = feeEach(f), out = [];
+  TERMS.filter(t => t.end >= joined).forEach((t, k) => {
+    const partWay = k === 0 && joined > t.fullUntil, sister = !partWay && !!added && added > t.fullUntil && added <= t.end, saved = (f.fees || {})[t.key],
+      own = saved && added && added <= t.end && (f.feesAt || {})[t.key] && new Date(f.feesAt[t.key]) < new Date(f.registration.received) ? null : saved,   // amounts from before she registered no longer hold
+      forTerm = (f.payments || []).filter(p => p.term === t.key);
+    let dates = inst ? t.due.slice() : [t.due[0]];
+    if (k === 0) dates = partWay ? [joined].concat(inst ? t.due.filter(d => d > joined) : []) : [joined].concat(dates.slice(1));   // the first payment is due when she joins (Terms 3.1)
+    if (!own && (partWay || sister || saved || each === null)) { out.push({ term: t.key, name: t.name, needs: true, partWay, sister: sister || !!saved, dates, date: sister || saved ? added : dates[0], joining: k === 0, payments: forTerm }); return; }
+    const parts = dates.map((date, part) => {
+      const regFee = k === 0 && part === 0 ? regFeeOf(f) : 0, amount = (own ? Number(own[part] || 0) : each) + regFee;
+      let payments = forTerm.filter(p => p.part === part);
+      if (k === 0 && part === 0 && f.paid_at && !(f.payments || []).length) payments = [{ id: null, amount, on: ymd(new Date(f.paid_at)) }];   // marked paid before the tracker existed
+      const paid = payments.reduce((s, p) => s + Number(p.amount), 0);
+      const left = Math.max(0, Math.round((amount - paid) * 100) / 100);
+      if (left && added > date && added <= t.end) date = added;   // the extra for a sister is due from the day she registered
+      let notAsked = false;   // a first payment is late only once they were told the amount (the payment email, or Lisa's own amount)
+      if (left && k === 0 && part === 0 && !f.paid_at) {
+        const asked = f.payment_email_at || (f.feesAt || {})[t.key];
+        if (!asked) notAsked = true; else if (ymd(new Date(asked)) > date) date = ymd(new Date(asked));
+      }
+      return { term: t.key, name: t.name, part, date, amount, paid, left, payments, notAsked, regFee, joining: k === 0 && part === 0 };
+    }).filter(d => d.amount > 0 || d.payments.length);
+    parts.forEach((d, i) => { d.nth = i + 1; d.of = parts.length; out.push(d); });
+  });
+  return out;
+}
+const daysBetween = (a, b) => Math.round((dateOf(b) - dateOf(a)) / DAY);
+const isLate = (d, now) => !d.needs && !d.notAsked && d.left > 0 && daysBetween(d.date, now) > LATE_AFTER;
+/* Where a family stands: 'amount' (Lisa must fill it in), 'late', 'due' or 'ok', with the payment to act on. */
+function standing(f, now) {
+  const open = duesOf(f).filter(d => d.needs || d.left > 0), next = open[0] || null;
+  if (!next) return { state: 'ok', next: null, late: 0, owed: 0 };
+  const owed = open.filter(d => !d.needs && d.date <= now).reduce((s, d) => s + d.left, 0);
+  const late = open.filter(d => isLate(d, now)).reduce((s, d) => s + d.left, 0);
+  const past = daysBetween(next.date, now);
+  return { state: next.needs ? (past >= -SOON ? 'amount' : 'ok') : isLate(next, now) ? 'late' : past >= -SOON ? 'due' : 'ok', next, past, late, owed };
+}
+/* The two numbers at the top of Payments, for the calendar month of `now` */
+function monthTotals(fams, now) {
+  const month = now.slice(0, 7);
+  let due = 0, late = 0, came = 0, families = 0;
+  fams.forEach(f => {
+    const left = duesOf(f).filter(d => !d.needs && d.date.slice(0, 7) <= month).reduce((s, d) => s + d.left, 0);
+    due += left; if (left) families++;
+    late += standing(f, now).late;
+    duesOf(f).forEach(d => (d.payments || []).forEach(p => { if (p.on.slice(0, 7) === month) came += Number(p.amount); }));
+  });
+  return { due, late, came, families };
+}
+const NTH = ['1st', '2nd', '3rd'];
+const partName = d => d.of > 1 ? NTH[d.nth - 1] + ' of ' + d.of + ' for ' + d.name : d.name;
+/* ================= end of Who owes what ================= */
+
 /* ================= Test families (made up) ================= */
 function seed() {
   const ago = d => new Date(Date.now() - d * DAY - 3600000 * (d % 5)).toISOString();
   let n = 1000;
-  const fam = o => Object.assign({ id: 'f' + (++n), ref: 'PG-' + n, outcome: null, outcome_at: null, pending_note: '', registration: null, paid_at: null, notes: [] }, o);
+  const fam = o => Object.assign({ id: 'f' + (++n), ref: String((n - 910) * 11), payments: [], fees: {}, feesAt: {}, outcome: null, outcome_at: null, pending_note: '', registration: null, paid_at: null, notes: [] }, o);
   const kid = (age, level, days) => ({ child_age: age, level, days });
   const g = (first, surname, dob, cls, days, level, medical) => ({ first, surname, birth_date: dob, school: 'Test Primary', grade: '', class: cls, days, level, medical: medical || '' });
   const reg = (d, gymnasts, p1, extra) => Object.assign({ received: ago(d), gymnasts, p1, p2: null,
@@ -415,6 +527,10 @@ function seed() {
     member(33, 'Bongi Sample', '0820000015', [['Naledi', '2019-10-02', 'Ages 5 to 7', 'Mondays and Wednesdays', 'Less than 1 year', 7]]),
     member(33, 'Marike Toets', '0820000016', [['Ilse', '2022-12-28', 'Ages 3 to 4', 'Mondays and Wednesdays', 'New to gymnastics', 3]]),
   ];
+  list.find(f => f.parent_name === 'Chantelle Demo').payment_email_at = ago(5);
+  const johan = list.find(f => f.parent_name === 'Johan Toets'); johan.registration.payment = 'Full term in advance';
+  list.filter(f => f.paid_at).forEach(f => { const d = duesOf(Object.assign({}, f, { paid_at: null }))[0]; if (!d.needs) f.payments.push({ id: 'p' + f.id, term: d.term, part: 0, seq: 0, amount: d.amount, on: ymd(new Date(f.paid_at)) }); });
+  list.filter(f => ['Fatima Model', 'Bongi Sample'].includes(f.parent_name)).forEach(f => duesOf(f).filter(d => !d.needs && d.left > 0 && d.date <= today()).forEach(d => f.payments.push({ id: 'p' + f.id + d.term + d.part, term: d.term, part: d.part, seq: 0, amount: d.left, on: d.date })));   // these two are never behind
   localStorage.setItem(FKEY, JSON.stringify(list));
 
   // Four weeks of past classes. Naledi missed her last two; Ella missed two; Amira missed one.
@@ -467,12 +583,12 @@ function attendance(m) {
 }
 const flagged = m => attendance(m).inARow >= 2;
 function age(dob) { const t = dateOf(today()), b = dateOf(dob); let a = t.getUTCFullYear() - b.getUTCFullYear(); if (t.getUTCMonth() < b.getUTCMonth() || (t.getUTCMonth() === b.getUTCMonth() && t.getUTCDate() < b.getUTCDate())) a--; return a; }
-function termFee(f) {
-  const r = f.registration, inst = /instalment/i.test(r.payment);
-  const sum = r.gymnasts.reduce((s, g) => { const fee = (FEES[g.class] || [])[g.days.includes(' and ') ? 1 : 0]; return s + (fee ? (inst ? fee.inst : fee.full) : 0); }, 0);
-  return inst ? 'R' + money(sum) + ' × 3' : 'R' + money(sum) + ' for the term';
+/* Registered or approved (whichever came last) after 1 February: no payment email goes out. Same rule as joinedLate in Code.gs. */
+function joinedLate(f) {
+  const late = d => !!d && new Date(d) >= new Date(FULL_TERM_BEFORE);
+  return !!f.registration && (late(f.outcome_at) || late(f.registration.received));
 }
-const money = n => n.toLocaleString('en-ZA').replace(/,/g, ' ');
+const money = n => (Number.isInteger(n) ? String(n) : n.toFixed(2)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
 /* ================= Helpers ================= */
 const $ = s => document.querySelector(s);
@@ -561,6 +677,7 @@ function home() {
     stat('reg/call', '--st-call', 'Needs a call', 'New sign-ups and Pending families', count('call')) +
     stat('reg/register', '--st-register', 'Waiting for registration', 'Approved, form not in yet', count('register')) +
     stat('reg/pay', '--st-pay', 'Waiting for payment', 'Approved and registered', count('pay')) +
+    stat('pay', '--st-pay', 'Late payments', 'More than ' + LATE_AFTER + ' days past the due date', all.filter(f => ['pay', 'paid'].includes(stage(f)) && standing(f, today()).state === 'late').length) +
     stat('members', '--st-missed', 'Missing classes', 'Missed 2 or more in a row', toFollow) +
     '<div id="push"></div>';
   drawPush();
@@ -663,7 +780,7 @@ function familyCard(f) {
   if (st === 'call') { if (f.outcome === 'pending') { line = 'Was pending: ' + f.pending_note; when = '7 days are up'; } else when = f.registration ? 'registered' : ago(f.received); }
   if (st === 'pending') { line = f.pending_note; when = 'back ' + f1.format(new Date(new Date(f.outcome_at).getTime() + PENDING_DAYS * DAY)); }
   if (st === 'register') when = f.register_reminder_at ? 'reminder sent ' + short(f.register_reminder_at) : 'approved ' + ago(f.outcome_at);
-  if (st === 'pay') when = f.payment_reminder_at ? 'needs a nudge' : f.payment_email_at ? 'email sent ' + short(f.payment_email_at) : termFee(f);
+  if (st === 'pay') { const x = standing(f, today()); when = x.state === 'amount' ? 'work out the amount' : f.payment_reminder_at ? 'needs a nudge' : f.payment_email_at ? 'email sent ' + short(f.payment_email_at) : x.next ? 'R' + money(x.next.left) : ''; }
   if (st === 'paid') when = 'paid ' + short(f.paid_at);
   if (st === 'declined') when = short(f.outcome_at);
   return '<button type="button" class="card" data-go="family/' + f.id + '">' + thumb(initials(f.parent_name), key) + '<span class="main"><span class="meta" style="color:var(--st-' + key + ')">' + esc(STAGE_NAME[key] + (when ? ' · ' + when : '')) + '</span>' +
@@ -695,7 +812,7 @@ function family(id) {
     pending: 'Pending until ' + f2.format(new Date(new Date(f.outcome_at).getTime() + PENDING_DAYS * DAY)) + '.',
     register: 'Approved. Waiting for the registration form.' + (f.register_reminder_at ? ' Reminder emailed ' + short(f.register_reminder_at) + '.' : ''),
     pay: 'Approved and registered. Waiting for payment.',
-    paid: 'Paid on ' + short(f.paid_at) + '. A member.',
+    paid: 'A member since ' + short(f.paid_at) + '.',
     declined: 'Declined on ' + short(f.outcome_at) + '.',
   }[s];
   const tone = 'st-' + s;
@@ -704,10 +821,7 @@ function family(id) {
   const outcomeButtons = '<div class="three">' + ['approved', 'pending', 'declined'].map(o =>
     '<button type="button" class="btn ' + o + (f.outcome === o ? ' on' : '') + '" data-outcome="' + o + '" aria-pressed="' + (f.outcome === o) + '">' + o[0].toUpperCase() + o.slice(1) + '</button>').join('') + '</div>';
   if (s === 'pay' || s === 'paid') {
-    h += '<div class="box"><h2>Payment</h2><div class="big" style="margin-bottom:12px"><b style="font-size:1.6rem">' + esc(termFee(f)) + '</b></div>' +
-      (s === 'pay' ? '<p class="lead" style="margin:-4px 0 14px">' + (f.payment_reminder_at ? 'Reminder emailed ' + esc(short(f.payment_reminder_at)) + '. Needs a nudge: give them a call.' : f.payment_email_at ? 'Payment email sent ' + esc(short(f.payment_email_at)) + '.' : 'Payment email not sent yet.') + '</p>' : '') +
-      (s === 'pay' ? '<button type="button" class="btn dark" data-act="paid">Mark as paid</button>' : '<button type="button" class="linkish" data-act="unpaid">Not paid after all</button>') +
-      '<div class="confirm" id="confirm"></div></div>';
+    h += paymentBox(f, s);
   } else {
     h += '<div class="box"><h2>After the call</h2>' + outcomeButtons + '<div class="confirm" id="confirm"></div></div>';
   }
@@ -736,25 +850,114 @@ function family(id) {
 }
 
 /* ================= Payments ================= */
-const TERM_1 = { name: 'Term 1, 2027', due: ['2027-01-13', '2027-02-01', '2027-03-01'] };   // Terms: first day of term, then the 1st of the next two months
-function feeOf(f) {
-  const r = f.registration, inst = /instalment/i.test(r.payment);
-  const sum = r.gymnasts.reduce((t, g) => { const fee = (FEES[g.class] || [])[g.days.includes(' and ') ? 1 : 0]; return t + (fee ? (inst ? fee.inst : fee.full) : 0); }, 0);
-  return { inst, amount: sum };
+const longDay = d => f1.format(dateOf(d));
+const R = n => 'R' + money(n).replace(/ /g, '\u00a0');   // never split over two lines
+const lateText = x => 'Late by ' + x.past + ' days';
+const lisaTo = f => (f.registration.p1 && f.registration.p1.first) || f.parent_name.split(' ')[0];
+function reminderText(f, x) {
+  const d = x.next, amount = x.late > d.left ? x.late : d.left, more = x.late > d.left;
+  return ('Hi ' + lisaTo(f) + ', ' + (x.state === 'late'
+    ? 'just a friendly reminder that we haven\'t received ' + (more ? 'your Prestige Gymnastics payments of ' + R(amount) + ' in total yet.' : 'your Prestige Gymnastics payment of ' + R(amount) + ' yet. It was due on ' + longDay(d.date) + '.')
+    : 'your Prestige Gymnastics payment of ' + R(amount) + ' is due' + (x.past >= 0 ? ' now.' : ' on ' + longDay(d.date) + '.')) +
+    ' Please use only the number ' + f.ref + ' as your reference. If you have already paid, thank you, and please ignore this message. ' + me).replace(/\u00a0/g, ' ');
 }
+const remindLink = (f, x) => 'https://wa.me/' + intl(f.whatsapp) + '?text=' + encodeURIComponent(reminderText(f, x));
+const payKey = (f, d) => esc([f.id, d.term, d.part].join('|'));
+
 function pay() {
   $('#bar').classList.remove('hidden');
-  header('Payments', TERM_1.name);
-  const fams = store.all().filter(f => stage(f) === 'paid').sort((a, b) => a.parent_name.localeCompare(b.parent_name));
-  const longDate = d => f1.format(dateOf(d));
-  const row = (f, meta, colour, line) => '<button type="button" class="card" data-go="family/' + f.id + '">' + thumb(initials(f.parent_name), colour) +
-    '<span class="main"><span class="meta" style="color:var(--st-' + colour + ')">' + esc(meta) + '</span><span class="name">' + esc(f.parent_name) + '</span><span class="line">' + esc(line) + '</span></span></button>';
-  const inst = fams.filter(f => feeOf(f).inst), full = fams.filter(f => !feeOf(f).inst);
-  $('#view').innerHTML = (fams.length ? '' : '<div class="empty">Families show up here once their registration is complete.</div>') +
-    (inst.length ? '<div class="group-title" style="margin-top:8px">Instalments</div>' + inst.map(f => row(f, 'Next: R' + money(feeOf(f).amount) + ' due ' + longDate(TERM_1.due[1]), 'pay', '1 of 3 paid · R' + money(feeOf(f).amount) + ' each')).join('') : '') +
-    (full.length ? '<div class="group-title">Paid for the term</div>' + full.map(f => row(f, 'Term paid', 'paid', 'R' + money(feeOf(f).amount) + ' in full')).join('') : '') +
-    '<p class="lead" style="font-size:.85rem;margin-top:22px">Only families who have finished registering. Their first payment is part of registration. Marked by hand until Investec is connected.</p>';
+  const now = today(), term = TERMS.find(t => t.end >= now);
+  header('Payments', term ? term.name + ', 2027' : '');
+  const fams = store.all().filter(f => ['pay', 'paid'].includes(stage(f))).map(f => ({ f, x: standing(f, now) })).sort((a, b) => (a.x.next && b.x.next ? a.x.next.date.localeCompare(b.x.next.date) : 0) || a.f.parent_name.localeCompare(b.f.parent_name));
+  if (!fams.length) { $('#view').innerHTML = '<div class="empty">Families show up here once they are approved and registered.</div>'; return; }
+  const m = monthTotals(fams.map(y => y.f), now), month = new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'Africa/Johannesburg' }).format(dateOf(now));
+  const toFill = fams.filter(y => y.x.state === 'amount').length;
+  const row = ({ f, x }) => {
+    const d = x.next, colour = { late: 'missed', due: 'pay', amount: 'pay', ok: 'paid' }[x.state];
+    const meta = x.state === 'late' ? lateText(x) : x.state === 'amount' ? 'Work out the amount' : x.state === 'due' ? (d.date > now ? 'Due ' + longDay(d.date) : 'Due now') : 'Up to date';
+    const line = !d ? 'Nothing more this year' : d.needs ? (d.sister ? 'Another girl joined' : d.partWay ? 'Joined part-way through ' + d.name : 'Class or days not known') + (x.state === 'ok' ? ', from ' + longDay(d.date) : '') :
+      (x.state === 'ok' ? 'Next: ' + R(d.left) + ' on ' + longDay(d.date) : R(d.left) + (d.of > 1 || d.term !== (term || {}).key ? ' · ' + (term && d.term === term.key ? NTH[d.nth - 1] + ' of ' + d.of : partName(d)) : '')) + (x.state === 'late' && x.late > d.left ? ' · ' + R(x.late) + ' in all' : '');
+    return '<div class="owes"><button type="button" class="card" data-go="family/' + f.id + '">' + thumb(initials(f.parent_name), colour) + '<span class="main"><span class="meta" style="color:var(--st-' + colour + ')">' + esc(meta) + '</span><span class="name">' + esc(f.parent_name) +
+      '</span><span class="line">' + esc(line) + '</span></span></button>' + (['late', 'due'].includes(x.state) ? '<button type="button" class="btn small" data-pay="' + payKey(f, d) + '" aria-label="Record payment from ' + esc(f.parent_name) + '">Paid</button>' : '') + '</div>';
+  };
+  const group = (title, state, flag) => { const l = fams.filter(y => y.x.state === state); return l.length ? '<div class="group-title' + (flag ? ' flag' : '') + '">' + title + '</div>' + l.map(row).join('') : ''; };
+  $('#view').innerHTML = '<div class="hero sum"><small>Still to come in, up to the end of ' + month + '</small><b>' + R(m.due) + '</b><span>' + (m.late ? R(m.late) + ' of it is late' : m.due ? 'Nothing is late' : 'Everyone is up to date') + '</span><span>' + R(m.came) + ' received in ' + month + '</span>' + (toFill ? '<span>Not counted: ' + toFill + (toFill === 1 ? ' family' : ' families') + ' to work out</span>' : '') + '</div>' +
+    group('Late', 'late', true) + group('Work out the amount', 'amount') + group('Due now', 'due') + group('Up to date', 'ok') +
+    '<p class="lead" style="font-size:.85rem;margin-top:22px">Late means more than ' + LATE_AFTER + ' days past the due date. Check the club account before you tap Paid.</p>';
 }
+
+/* The Payment part of a family's page: this term, anything still open from before, and the next one coming */
+function paymentBox(f, s) {
+  const now = today(), all = duesOf(f), x = standing(f, now), nextIsNew = x.next && x.next.term;
+  const current = (TERMS.find(t => t.end >= now) || TERMS[TERMS.length - 1]).key, show = all.filter(d => d.term <= current || d.term === nextIsNew);
+  let h = '<div class="box"><h2>Payments</h2>';
+  if (s === 'pay') h += '<p class="lead" style="margin:-4px 0 6px">' + (joinedLate(f) ? 'Joined after 1 February, so no payment email goes out. Send the amount and the bank details yourself, with reference ' + esc(f.ref) + '.'
+    : f.payment_reminder_at ? 'Reminder emailed ' + esc(short(f.payment_reminder_at)) + '. Needs a nudge: give them a call.' : f.payment_email_at ? 'Payment email sent ' + esc(short(f.payment_email_at)) + '.' : 'Payment email not sent yet.') + '</p>';
+  TERMS.filter(t => show.some(d => d.term === t.key)).forEach(t => {
+    const parts = show.filter(d => d.term === t.key);
+    h += '<div class="term">' + t.name + '</div>' + parts.map(d => {
+      if (d.needs) return '<div class="part"><span class="main"><b>Work out the amount</b><small>' + esc(needsWhy(f, d)) + '</small>' + (d.payments.length ? '<small>Paid so far: ' + R(d.payments.reduce((t, p) => t + Number(p.amount), 0)) + '</small>' : '') + '</span><button type="button" class="btn small dark" data-fees="' + t.key + '">Fill in</button></div>';
+      const late = isLate(d, now);
+      const got = d.payments.map(p => '<small>Paid ' + R(Number(p.amount)) + ' on ' + esc(longDay(p.on)) + ' · <button type="button" class="linkish" data-undo="' + payKey(f, d) + '|' + esc(p.id || '') + '">Undo</button></small>').join('');
+      return '<div class="part"><span class="main"><b>' + R(d.amount) + (d.of > 1 ? ' · ' + NTH[d.nth - 1] + ' of ' + d.of : '') + '</b>' + (d.regFee ? '<small>Includes the ' + R(d.regFee) + ' registration fee</small>' : '') + got +
+        (d.left > 0 ? '<small' + (late ? ' class="late"' : '') + '>' + (d.paid ? R(d.left) + ' still open · ' : '') + (late ? 'Late, was due ' : 'Due ') + esc(longDay(d.date)) + '</small>' : '') + '</span>' +
+        (d.left > 0 ? '<button type="button" class="btn small' + (x.next === d || (x.next.term === d.term && x.next.part === d.part) ? ' dark' : '') + '" data-pay="' + payKey(f, d) + '">Paid</button>' : '<span class="tick" style="background:var(--st-paid);border-color:var(--st-paid);color:#fff"><span style="display:contents">' + ICON.tick.replace('<svg', '<svg style="opacity:1"') + '</span></span>') + '</div>';
+    }).join('') + (parts.some(d => !d.needs && d.left > 0) ? '<button type="button" class="linkish" data-fees="' + t.key + '">Change ' + t.name + ' amounts</button>' : '');
+  });
+  if (['late', 'due'].includes(x.state)) h += '<a class="btn wa" style="margin-top:18px" href="' + esc(remindLink(f, x)) + '" target="_blank" rel="noopener">' + ICON.wa + (x.state === 'late' ? 'Send a WhatsApp reminder' : 'WhatsApp the amount') + '</a>';
+  return h + '</div>';
+}
+function needsWhy(f, d) {
+  const each = feeEach(f);
+  return (d.sister ? 'Another girl registered during ' + d.name + '. Fill in what each payment should come to for all the girls together.' : d.partWay ? 'She joined part-way through ' + d.name + ', so she pays only for the weeks that remain.' : 'The app does not know the fee for this class.') + (each ? ' The full fee is ' + R(each) + (byInstalments(f) ? '\u00a0×\u00a03.' : ' for the term.') : '');
+}
+/* One small form at a time, opened under the line that was tapped */
+let form = null;
+function openForm(after, html, data) {
+  document.querySelectorAll('.confirm.form').forEach(c => c.remove());
+  const box = document.createElement('div'); box.className = 'confirm form' + (currentPage === 'pay' ? ' in-list' : ''); box.innerHTML = html;
+  after.insertAdjacentElement('afterend', box); form = data; box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+const amountOf = v => { const t = String(v).replace(/[Rr\s ]/g, '').replace(',', '.'); return /^\d{1,6}(\.\d{1,2})?$/.test(t) ? Number(t) : NaN; };
+const formButtons = ok => '<div class="err hidden" id="form-err"></div><div class="two"><button type="button" class="btn" data-form="cancel">Cancel</button><button type="button" class="btn dark" data-form="ok">' + ok + '</button></div>';
+const formError = t => { const e = $('#form-err'); e.textContent = t; e.classList.remove('hidden'); };
+const again = () => currentPage === 'pay' ? pay() : family(form.f.id);
+document.addEventListener('click', e => {
+  const p = e.target.closest('[data-pay]'), u = e.target.closest('[data-undo]'), w = e.target.closest('[data-fees]'), b = e.target.closest('[data-form]');
+  if (p || u) {
+    const [id, term, part, pid] = (p || u).dataset[p ? 'pay' : 'undo'].split('|'), f = store.get(id), d = duesOf(f).find(y => y.term === term && y.part === Number(part)), line = (p || u).closest('.owes, .part');
+    if (p) return openForm(line, '<h2>Payment from ' + esc(f.parent_name) + '</h2><p>' + esc(partName(d)) + '. Only once the money is in the club account.</p><label class="field">Amount in rand<input id="form-amount" inputmode="decimal" autocomplete="off" value="' + money(d.left) + '"></label><label class="field">Date it came in<input id="form-date" type="date" value="' + today() + '" max="' + today() + '"></label>' + formButtons('Save payment'), { kind: 'pay', f, d });
+    const paid = d.payments.find(y => (y.id || '') === pid), leaves = !!f.paid_at && d.joining && d.payments.length === 1;
+    return openForm(line, '<h2>Undo this payment?</h2><p>' + R(Number(paid.amount)) + ' from ' + esc(f.parent_name) + ' will show as not paid.' + (leaves ? ' It is their first payment, so they go back to Waiting for payment and leave Classes until it is paid.' : '') + '</p>' + formButtons('Undo payment'), { kind: 'undo', f, d, paid, leaves });
+  }
+  if (w) {
+    const f = store.get($('#view').dataset.family), term = w.dataset.fees, own = (f.fees || {})[term], ds = duesOf(f).filter(y => y.term === term), each = feeEach(f), dates = ds[0].needs ? ds[0].dates : duesOf(Object.assign({}, f, { fees: {}, payments: [], paid_at: null })).filter(y => y.term === term).flatMap(y => y.needs ? y.dates : [y.date]);
+    const reg = ds[0].joining ? regFeeOf(f) : 0, before = i => Math.max(0, (ds[0].payments || []).filter(y => y.part === i).reduce((t, y) => t + Number(y.amount), 0) - (i === 0 ? reg : 0));   // what was already paid is filled in
+    return openForm(w.closest('.part') || w, '<h2>' + TERMS.find(t => t.key === term).name + ' amounts</h2><p>' + (ds[0].needs ? esc(needsWhy(f, ds[0])) : 'For all her girls together.') + (reg ? ' Leave out the ' + R(reg) + ' registration fee: the app adds it.' : '') + '</p>' +
+      dates.map((dt, i) => '<label class="field">' + (i === 0 && ds[0].joining ? 'First payment' : 'Due ' + esc(longDay(dt))) + '<input data-amount inputmode="decimal" autocomplete="off" placeholder="0" value="' + (own ? money(Number(own[i] || 0)) : ds[0].needs ? (before(i) ? money(before(i)) : '') : each || '') + '"></label>').join('') + formButtons('Save amounts'), { kind: 'fees', f, term, joining: ds[0].joining });
+  }
+  if (!b) return;
+  if (b.dataset.form === 'cancel' || !form) { document.querySelectorAll('.confirm.form').forEach(c => c.remove()); form = null; return; }
+  const { kind, f } = form;
+  if (kind === 'pay') {
+    const d = form.d, amount = amountOf($('#form-amount').value), on = $('#form-date').value;
+    if (!(amount > 0)) return formError('Please enter the amount, for example 670.');
+    if (amount > d.left) return formError('That is more than the ' + R(d.left) + ' for this payment. Enter ' + R(d.left) + ' here, then record the rest on the next one.');
+    if (!/^\d{4}-\d\d-\d\d$/.test(on) || on > today()) return formError('Please choose the date it came in, today or earlier.');
+    const member = !f.paid_at && d.joining && amount >= d.left, seqs = d.payments.map(y => y.seq || 0);
+    store.pay(f, { id: crypto.randomUUID(), term: d.term, part: d.part, seq: seqs.length ? Math.max(...seqs) + 1 : 0, amount, on }, member, 'Paid ' + R(amount) + ' on ' + longDay(on) + ' (' + partName(d) + ')');
+    again(); toast(member ? 'Paid. Now a member.' : amount < d.left ? 'Saved. ' + R(Math.round((d.left - amount) * 100) / 100) + ' still open.' : 'Payment saved');
+  }
+  if (kind === 'undo') { store.undo(f, form.paid, form.leaves, 'Undid payment of ' + R(Number(form.paid.amount)) + ' (' + partName(form.d) + ')'); again(); toast('Payment undone'); }
+  if (kind === 'fees') {
+    const amounts = [...document.querySelectorAll('[data-amount]')].map(i => i.value.trim() === '' ? 0 : amountOf(i.value));
+    if (amounts.some(isNaN)) return formError('Please use numbers only, for example 450.');
+    if (form.joining && !(amounts[0] > 0)) return formError('Please fill in the first payment.');
+    store.setFees(f, form.term, amounts, TERMS.find(t => t.key === form.term).name + ' amounts set to ' + amounts.map(R).join(', ')); again(); toast('Amounts saved');
+  }
+  form = null;
+});
+
 const laterOf = (a, b) => new Date(a) > new Date(b) ? a : b;
 
 /* ================= Classes ================= */
@@ -831,8 +1034,6 @@ document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act, f = store.get($('#view').dataset.family);
   if (act === 'note') { const t = $('#note-text').value.trim(); if (!t) return $('#note-text').focus(); logIt(f, t, 'note'); store.save(f); family(f.id); $('details.box:last-of-type').open = true; toast('Note saved'); }
-  if (act === 'paid') sheet('<h2>Mark ' + esc(f.parent_name) + ' as paid?</h2><p>Only once the money is in the club account.</p><div class="two"><button class="btn" data-sheet="cancel">Cancel</button><button class="btn dark" data-sheet="paid">Mark paid</button></div>');
-  if (act === 'unpaid') { f.paid_at = null; logIt(f, 'Marked not paid'); store.save(f); family(f.id); toast('Back to waiting for payment'); }
   if (act === 'save-att') { const key = $('#view').dataset.class; store.saveAtt(key, { present: [...ticked.set], saved_at: new Date().toISOString(), by: me }, [...document.querySelectorAll('[data-tick]')].map(b => b.dataset.tick)); ticked = null; toast('Attendance saved'); if (depth > 0) { depth--; history.back(); } else location.hash = 'classes'; }
 });
 
@@ -852,7 +1053,6 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-sheet]'); if (!b) return;
   const f = store.get($('#view').dataset.family);
   if (b.dataset.sheet === 'cancel') return closeSheet();
-  if (b.dataset.sheet === 'paid') { f.paid_at = new Date().toISOString(); logIt(f, 'Marked paid'); store.save(f); closeSheet(); family(f.id); return toast('Paid. Now a member.'); }
   const o = pendingOutcome, why = (($('#why') || {}).value || '').trim();
   if (o === 'pending' && !why) return $('#why-err').classList.remove('hidden');
   f.outcome = o; f.outcome_at = new Date().toISOString(); f.pending_note = o === 'pending' ? why : '';
