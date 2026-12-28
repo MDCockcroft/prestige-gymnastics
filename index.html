@@ -604,6 +604,18 @@ p{margin:0;text-wrap:pretty}
   <div class="cookies__actions"><button class="btn btn--quiet" type="button" data-cookies="no">No thanks</button><button class="btn" type="button" data-cookies="yes">Allow</button></div>
 </div>
 <script>
+/* Visitor counter: Cloudflare Web Analytics. No cookies, so it does not wait for the cookie choice. Off while COUNTER is empty; live site only.
+   Never add it to register/ (private family links) or app/. */
+(function () {
+  var COUNTER = '7d0ddec84b86469da2c4ae21fa9c4135';   /* the site token from the Cloudflare dashboard */
+  if (!COUNTER || !/^(www\.)?prestigegymnastics\.co\.za$/.test(location.hostname)) return;
+  var s = document.createElement('script');
+  s.type = 'module'; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  s.setAttribute('data-cf-beacon', JSON.stringify({ token: COUNTER }));
+  document.head.appendChild(s);
+})();
+</script>
+<script>
 /* Cookie choice + Meta Pixel. Nothing is loaded, and no banner is shown, until PIXEL_ID is filled in.
    The pixel loads only after the visitor chooses Allow; the choice is kept in this browser (localStorage). */
 (function(){
@@ -653,6 +665,7 @@ p{margin:0;text-wrap:pretty}
   <p>You can ask to see the details we hold about you, to correct them or to have them deleted, and you can leave the waitlist at any time. To do so, email <a href="mailto:admin@prestigegymnastics.co.za">admin@prestigegymnastics.co.za</a>. If you are unhappy with how your information is handled, you can complain to the Information Regulator of South Africa at inforegulator.org.za.</p>
   <h3>This website</h3>
   <p>The site's fonts and one script are loaded from Google and Cloudflare, which can see your device's internet address, as with any website.</p>
+  <p>We count visits with Cloudflare Web Analytics. It uses no cookies and does not follow you to other websites. It shows us totals, such as how many visits we had, which website they came from, and the type of device and country. It does not see what you type into the forms, and the registration page never uses it.</p>
   <p>Cookies: only if you choose "Allow", the site loads a measuring tool from Meta (the company behind Facebook and Instagram). It sets a cookie and tells Meta that you visited and whether you joined the waitlist, so that we can see which adverts work. It does not send what you type into the forms. If you choose "No thanks", nothing is loaded. You can change your choice at any time with the "Cookies" link at the foot of the page. The registration page never uses it.</p>
   <form method="dialog"><button class="btn" type="submit">Close</button></form>
 </dialog>
