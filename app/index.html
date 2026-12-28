@@ -171,6 +171,13 @@
   .field select { display: block; width: 100%; margin-top: 6px; min-height: 50px; padding: 0 12px; border-radius: 10px; border: 1.5px solid #CACACB; background: #fff; color: var(--ink); font: 400 17px var(--font); }
   .confirm.in-list { margin: 0 0 14px; }
 
+  /* Change details, messages */
+  .field textarea { display: block; margin-top: 6px; font: 400 17px/1.45 var(--font); color: var(--ink); min-height: 76px; }
+  .fee-note { margin: -4px 0 14px; font-size: .92rem; color: var(--st-pay); } .fee-note:empty { display: none; }
+  .edit-err { margin: 18px 0 14px; padding: 12px 14px; border-radius: 10px; background: var(--no-bg); color: var(--no); font-size: .95rem; }
+  .to { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); } .to input { width: 22px; height: 22px; accent-color: var(--ink); flex: none; } .to small { display: block; color: var(--soft); font-size: .88rem; }
+  .msg-look { white-space: pre-wrap; background: #fff; border-radius: 10px; padding: 14px; margin: 0 0 12px; font-size: .95rem; overflow-wrap: anywhere; }
+
   /* Attendance */
   .big { display: flex; align-items: baseline; gap: 8px; }
   .big b { font: 500 2.6rem/1 var(--font); letter-spacing: -.02em; }
@@ -319,6 +326,9 @@ const testStore = {
   pay(f, pay, member, note) { (f.payments = f.payments || []).push(pay); if (member) f.paid_at = new Date(pay.on + 'T00:00:00+02:00').toISOString(); logIt(f, note); store.save(f); },
   undo(f, pay, leaves, note) { f.payments = (f.payments || []).filter(p => !together(p, pay)); if (pay.dep) testDep(pay.dep, 'new'); if (leaves) f.paid_at = null; logIt(f, note); store.save(f); },
   setFees(f, term, amounts, note) { (f.fees = f.fees || {})[term] = amounts; (f.feesAt = f.feesAt || {})[term] = new Date().toISOString(); logIt(f, note); store.save(f); },
+  async change(old, f, fees, note) { Object.keys(fees).forEach(k => { f.fees[k] = fees[k]; f.feesAt[k] = new Date().toISOString(); }); logIt(f, note); store.save(f); },
+  async messages() { return testStore.sent || []; },
+  async send(m) { (testStore.sent = testStore.sent || []).unshift({ subject: m.subject, sent_at: new Date().toISOString(), sent_to: m.families.length, by_email: me }); return { ok: true, sent: m.families.length }; },
   bank() { store.all(); return JSON.parse(localStorage.getItem(BKEY)); },
   useDep(f, dep, lines, member, note) { lines.forEach(l => f.payments.push(Object.assign({ on: dep.on, dep: dep.id }, l))); if (member) f.paid_at = new Date(dep.on + 'T00:00:00+02:00').toISOString(); logIt(f, note); store.save(f); testDep(dep.id, 'used'); },
   linkDep(f, dep, p) { f.payments.find(x => x.id === p.id).dep = dep.id; store.save(f); testDep(dep.id, 'used'); },
@@ -340,7 +350,7 @@ function fromDb(r) {
     outcome: r.outcome, outcome_at: r.outcome_at, pending_note: r.pending_note || '', paid_at: r.paid_at, payment_email_at: r.payment_email_at, payment_reminder_at: r.payment_reminder_at, register_reminder_at: r.register_reminder_at,
     children: (r.waitlist_children || []).map(c => ({ child_age: c.child_age, level: c.level || '', days: c.days || '' })),
     registration: reg ? {
-      received: reg.received_at, first: r.registrations[r.registrations.length - 1].received_at,   // first: when this family first registered (a sister may be added later)
+      id: reg.id, received: reg.received_at, first: r.registrations[r.registrations.length - 1].received_at,   // first: when this family first registered (a sister may be added later)
       gymnasts: (r.gymnasts || []).map(g => ({ id: g.id, first: g.first_name, surname: g.surname, birth_date: g.birth_date || '', id_number: g.id_number || '', school: g.school || '',
         grade: g.grade || '', class: g.class_group || '', days: g.days || '', level: g.level || '', medical: g.medical || '' })),
       p1: p('p1'), p2: p('p2'),
@@ -367,7 +377,7 @@ async function loadAllNow() {
   CACHE.bank = { deps: b.data.map(d => ({ id: d.id, on: d.paid_on, amount: Number(d.amount), text: d.description, state: d.state })), status: c.data[0] || {} };
   CACHE.fams = f.data.map(fromDb);
   CACHE.att = {};
-  a.data.forEach(sx => { CACHE.att[sx.class_date + '|' + sx.class_group] = { present: sx.attendance.filter(x => x.present).map(x => x.gymnast_id), saved_at: sx.saved_at, by: nameOf(sx.saved_by) }; });
+  a.data.forEach(sx => { CACHE.att[sx.class_date + '|' + sx.class_group] = { present: sx.attendance.filter(x => x.present).map(x => x.gymnast_id), expected: sx.attendance.map(x => x.gymnast_id), saved_at: sx.saved_at, by: nameOf(sx.saved_by) }; });
 }
 function failed(err) { console.error(err); toast('Not saved. Check your connection.'); loadAll().then(render).catch(() => {}); }
 const noted = (f, text) => { logIt(f, text); f.notes[0].id = 'here'; };   // the database writes this note itself
@@ -397,6 +407,22 @@ const dbStore = {
     if (pay.dep) back.then(loadAll).then(() => { if (location.hash === '#pay') render(); }).catch(() => {});   // its deposit is open again
   },
   setFees(f, term, amounts, note) { f.fees[term] = amounts; f.feesAt[term] = new Date().toISOString(); noted(f, note); call('set_fees', { p_family: f.id, p_term: term, p_amounts: amounts, p_note: note }); },
+  async change(old, f, fees, note) {   // waits for the database, so nothing typed is lost if the save fails
+    const c = f.registration, p = (x, pre) => ({ [pre + '_first_name']: x ? x.first : '', [pre + '_surname']: x ? x.surname : '', [pre + '_relationship']: x ? x.relationship : '', [pre + '_cell']: x ? x.cell : '', [pre + '_email']: x ? x.email : '' });
+    const { error } = await sb.rpc('change_details', { p_family: f.id, p_contact: { parent_name: f.parent_name, whatsapp: f.whatsapp, email: f.email },
+      p_reg: c ? Object.assign({ id: c.id, street: c.address.street, suburb: c.address.suburb, city: c.address.city, postal_code: c.address.postal, emergency_name: c.emergency.name, emergency_relationship: c.emergency.relationship, emergency_cell: c.emergency.cell, payment: c.payment }, p(c.p1, 'p1'), p(c.p2, 'p2')) : null,
+      p_girls: c ? c.gymnasts.map(g => ({ id: g.id, first_name: g.first, surname: g.surname, birth_date: g.birth_date || null, school: g.school, grade: g.grade, class_group: g.class, days: g.days, medical: g.medical })) : [], p_fees: fees, p_note: note });
+    if (error) throw error;
+    Object.keys(fees).forEach(k => { f.fees[k] = fees[k]; f.feesAt[k] = new Date().toISOString(); }); noted(f, note);
+    CACHE.fams[CACHE.fams.findIndex(x => x.id === f.id)] = f;
+  },
+  async messages() { const { data, error } = await sb.from('messages').select('subject, sent_at, sent_to, by_email').not('sent_at', 'is', null).order('sent_at', { ascending: false }).limit(5); if (error) throw error; return data; },
+  async send(m) {
+    const { data } = await sb.auth.getSession(), res = await fetch(SUPABASE_URL + '/functions/v1/message', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify(m) });
+    const j = await res.json().catch(() => ({}));
+    if (j.ok) loadAll().catch(() => {});
+    return j;
+  },
   bank() { return CACHE.bank; },
   useDep(f, dep, lines, member, note) {
     lines.forEach(l => f.payments.push(Object.assign({ on: dep.on, dep: dep.id }, l))); if (member) f.paid_at = new Date(dep.on + 'T00:00:00+02:00').toISOString(); dep.state = 'used'; noted(f, note);
@@ -449,6 +475,7 @@ const TERMS = [   // Terms 2.4 and 6.3. fullUntil: joins after this day = part-w
 const LATE_AFTER = 3;   // days after the due date before a payment counts as late (bank transfers take a day or two)
 const SOON = 7;         // days before the due date that it shows under "Due now"
 const REGISTRATION_FEE = 1000;
+const PLANS = ['Full term in advance', 'Three instalments per term'];
 const byInstalments = f => /instalment/i.test(f.registration.payment);
 const regFeeOf = f => new Date(f.received) < new Date(OPENING_OFFER_BEFORE) ? 0 : REGISTRATION_FEE;
 function feeEach(f) {   // one payment, all her girls together
@@ -468,8 +495,9 @@ function duesOf(f) {
     const partWay = k === 0 && joined > t.fullUntil, sister = !partWay && !!added && added > t.fullUntil && added <= t.end, saved = (f.fees || {})[t.key],
       own = saved && added && added <= t.end && (f.feesAt || {})[t.key] && new Date(f.feesAt[t.key]) < new Date(f.registration.received) ? null : saved,   // amounts from before she registered no longer hold
       forTerm = (f.payments || []).filter(p => p.term === t.key);
-    let dates = inst ? t.due.slice() : [t.due[0]];
-    if (k === 0) dates = partWay ? [joined].concat(inst ? t.due.filter(d => d > joined) : []) : [joined].concat(dates.slice(1));   // the first payment is due when she joins (Terms 3.1)
+    const split = own ? own.length > 1 : inst;   // amounts kept from before a change of payment plan keep their own dates
+    let dates = split ? t.due.slice() : [t.due[0]];
+    if (k === 0) dates = partWay ? [joined].concat(split ? t.due.filter(d => d > joined) : []) : [joined].concat(dates.slice(1));   // the first payment is due when she joins (Terms 3.1)
     if (!own && (partWay || sister || saved || each === null)) { out.push({ term: t.key, name: t.name, needs: true, partWay, sister: sister || !!saved, dates, date: sister || saved ? added : dates[0], joining: k === 0, payments: forTerm }); return; }
     const parts = dates.map((date, part) => {
       const regFee = k === 0 && part === 0 ? regFeeOf(f) : 0, amount = (own ? Number(own[part] || 0) : each) + regFee;
@@ -488,6 +516,29 @@ function duesOf(f) {
     parts.forEach((d, i) => { d.nth = i + 1; d.of = parts.length; out.push(d); });
   });
   return out;
+}
+/* When a girl's class or days, or the payment plan, changes: terms already under way or (partly) paid keep their amounts.
+   Returns { fees: { term: amounts to keep }, text: what Lisa should know, '' if the fee stays the same }. */
+function feeChange(old, now_, now) {
+  const a = feeEach(old), b = feeEach(now_), plan = byInstalments(now_);
+  if (a === b && byInstalments(old) === plan) return { fees: {}, text: '' };
+  const fees = {}, kept = [], own = [], fresh = [];
+  TERMS.forEach(t => {
+    const parts = duesOf(old).filter(d => d.term === t.key); if (!parts.length) return;
+    if ((old.fees || {})[t.key]) { if (t.end >= now) own.push(t.name); return; }
+    if (parts.some(d => d.needs)) return;
+    const paid = parts.some(d => d.payments.length), running = !!old.paid_at && t.due[0] <= now;
+    if (!paid && !running) { fresh.push(t.name); return; }
+    const amounts = []; parts.forEach(d => { amounts[d.part] = Math.round((d.amount - d.regFee) * 100) / 100; });
+    fees[t.key] = Array.from(amounts, x => x || 0); if (t.end >= now) kept.push(t.name);
+  });
+  const each = (n, p) => 'R' + n + (p ? ' an instalment' : ' a term'), list = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0];
+  let text = b === null ? 'The app does not know the fee for this class and days, so you will need to fill in the amounts under Payments.'
+    : (a === null ? 'The fee is now ' : 'The fee changes from ' + each(a, byInstalments(old)) + ' to ') + each(b, plan) + (fresh.length ? ', from ' + fresh[0] + '.' : '.');
+  if (kept.length) text += ' ' + list(kept) + (kept.length > 1 ? ' stay as they are' : ' stays as it is') + '. To charge the difference, change the amounts under Payments.';
+  if (own.length) text += ' You filled in the amounts for ' + list(own) + ' yourself, so please check them under Payments.';
+  if (!kept.length && !old.paid_at && old.payment_email_at) text += ' The payment email already asked for the old amount, so let the parent know.';
+  return { fees, text };
 }
 const daysBetween = (a, b) => Math.round((dateOf(b) - dateOf(a)) / DAY);
 const isLate = (d, now) => !d.needs && !d.notAsked && d.left > 0 && daysBetween(d.date, now) > LATE_AFTER;
@@ -625,7 +676,7 @@ function seed() {
       const expected = girls.filter(m => expectedOn(m, d, gr.name));
       if (!expected.length) return;
       const present = expected.filter(m => { const k = seen[m.first] = (seen[m.first] || 0); seen[m.first]++; return !(misses[m.first] || []).includes(k); }).map(m => m.gid);
-      att[d + '|' + gr.name] = { present, saved_at: new Date(dateOf(d).getTime() + 7 * 3600000).toISOString(), by: 'Lisa' };
+      att[d + '|' + gr.name] = { present, expected: expected.map(m => m.gid), saved_at: new Date(dateOf(d).getTime() + 7 * 3600000).toISOString(), by: 'Lisa' };
     });
   }
   localStorage.setItem(AKEY, JSON.stringify(att));
@@ -655,8 +706,10 @@ function membersFrom(list) {
 }
 const members = () => membersFrom(store.all());
 function expectedOn(m, d, group) { return m.class === group && m.days.includes(CLASS_DAYS[weekday(d)] || '#') && d >= m.since; }
+/* Was she expected at a class that has been saved? The list of that day decides, so a later change of class or days never rewrites the past. */
+const wasExpected = (m, rec, d, group) => rec && rec.expected ? rec.expected.includes(m.gid) : expectedOn(m, d, group);
 function attendance(m) {
-  const att = store.att(), sessions = Object.keys(att).filter(k => { const [d, gr] = k.split('|'); return expectedOn(m, d, gr); }).sort().reverse();
+  const att = store.att(), sessions = Object.keys(att).filter(k => { const [d, gr] = k.split('|'); return wasExpected(m, att[k], d, gr); }).sort().reverse();
   const missed = sessions.filter(k => !att[k].present.includes(m.gid)).map(k => k.split('|')[0]);
   const streak = sessions.findIndex(k => att[k].present.includes(m.gid));
   return { total: sessions.length, here: sessions.length - missed.length, missed, inARow: streak === -1 ? sessions.length : streak,
@@ -713,7 +766,7 @@ let depth = 0, searchOn = false, query = '';
 function go(h) { depth++; location.hash = h; }
 document.addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (!t) return; depth = 0; searchOn = false; if (location.hash === '#' + t.dataset.tab) { render(); } else location.hash = t.dataset.tab; });
 $('#back').addEventListener('click', () => { if (depth > 0) { depth--; history.back(); } else location.hash = parentOf(location.hash.slice(1)); });
-function parentOf(h) { const p = h.split('/')[0]; return { reg: 'home', pay: 'home', classes: 'home', members: 'home', family: 'reg', class: 'classes', member: 'members' }[p] || 'home'; }
+function parentOf(h) { const p = h.split('/')[0]; return { reg: 'home', pay: 'home', classes: 'home', members: 'home', family: 'reg', edit: 'reg', message: 'home', class: 'classes', member: 'members' }[p] || 'home'; }
 
 function header(title, sub, opts) {
   opts = opts || {};
@@ -725,15 +778,15 @@ function header(title, sub, opts) {
   $('#bar').classList.toggle('lined', !top);
 }
 let currentPage = 'home';
-const TAB_OF = { home: 'home', reg: 'reg/call', family: 'reg/call', pay: 'pay', classes: 'classes', class: 'classes', members: 'members', member: 'members' };
+const TAB_OF = { home: 'home', reg: 'reg/call', family: 'reg/call', edit: 'reg/call', message: 'home', pay: 'pay', classes: 'classes', class: 'classes', members: 'members', member: 'members' };
 function render() {
   const [p, a, b] = (location.hash.slice(1) || 'home').split('/').map(decodeURIComponent);
   window.scrollTo(0, 0);
   currentPage = p || 'home';
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === TAB_OF[currentPage]));
   document.body.classList.toggle('detail-class', currentPage === 'class');
-  area({ reg: 'reg', family: 'reg', pay: 'pay', classes: 'cls', class: 'cls', members: 'mem', member: 'mem' }[p] || null);
-  ({ home, reg, pay, classes, class: klass, members: membersView, member: memberView, family }[p] || home)(a, b);
+  area({ reg: 'reg', family: 'reg', edit: 'reg', pay: 'pay', classes: 'cls', class: 'cls', members: 'mem', member: 'mem' }[p] || null);
+  ({ home, reg, pay, classes, class: klass, members: membersView, member: memberView, family, edit, message }[p] || home)(a, b);
 }
 window.addEventListener('hashchange', render);
 
@@ -761,7 +814,7 @@ function home() {
     (store.bank().status.tried_at ? stat('pay', '--st-pay', 'Deposits to confirm', 'New money in the club account', openDeps().length) : '') +
     stat('pay', '--st-pay', 'Late payments', 'More than ' + LATE_AFTER + ' days past the due date', all.filter(f => ['pay', 'paid'].includes(stage(f)) && standing(f, today()).state === 'late').length) +
     stat('members', '--st-missed', 'Missing classes', 'Missed 2 or more in a row', toFollow) +
-    '<div id="push"></div>';
+    '<div class="group-title">Parents</div><button type="button" class="btn" data-go="message">Message parents</button><div id="push"></div>';
   drawPush();
 }
 
@@ -927,9 +980,163 @@ function family(id) {
   h += '<details class="box"' + (f.notes.length ? '' : '') + '><summary>Notes' + (f.notes.length ? ' (' + f.notes.length + ')' : '') + '</summary><div class="in"><textarea id="note-text" placeholder="What was said on the call…"></textarea>' +
     '<button type="button" class="btn dark" data-act="note" style="margin-top:8px">Save note</button><ul class="log">' +
     f.notes.map(n => '<li class="' + (n.kind === 'event' ? 'event' : '') + '"><small>' + esc(n.by) + ' · ' + esc(f4.format(new Date(n.at))) + '</small>' + esc(n.text) + '</li>').join('') + '</ul></div></details>';
+  h += '<button type="button" class="btn" style="margin-top:26px" data-go="edit/' + f.id + '">Change details</button>';
   $('#view').innerHTML = h;
   $('#view').dataset.family = id;
 }
+
+/* ================= Change details ================= */
+const digitsOf = c => intl(c).replace(/^270/, '27'), sameCell = (a, b) => digitsOf(a) === digitsOf(b), sameMail = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+let editing = null;   // { old, f: a copy being changed, tie: which contact details are the same as Parent 1's }
+/* Every box on the page: [heading, [[place in the family, label, kind]]]. Kinds: name (needed), text, cell (needed), cell?, email (needed), email?, date, class, days, plan, long */
+function editFields(f, tie) {
+  const r = f.registration, person = (k, need) => [[k + '.first', 'First name', need ? 'name' : 'text'], [k + '.surname', 'Surname', need ? 'name' : 'text'], [k + '.relationship', 'Relationship', 'text'], [k + '.cell', 'Cell', need ? 'cell' : 'cell?'], [k + '.email', 'Email', need ? 'email' : 'email?']];
+  const contact = [!r || !tie.name ? ['parent_name', 'Name', 'name'] : 0, !r || !tie.cell ? ['whatsapp', 'WhatsApp', 'cell'] : 0, !r || !tie.mail ? ['email', 'Email', 'email'] : 0].filter(Boolean);
+  if (!r) return [['Parent', contact]];
+  const g = r.gymnasts.map((x, i) => [x.first, [['class', 'Class', 'class'], ['days', 'Days', 'days'], ['medical', 'Medical', 'long'], ['first', 'First name', 'name'], ['surname', 'Surname', 'name'], ['birth_date', 'Born', 'date'], ['school', 'School', 'text'], ['grade', 'Grade', 'text']].map(([k, l, t]) => ['registration.gymnasts.' + i + '.' + k, l, t])]);
+  return g.concat(contact.length ? [['Who the club contacts', contact]] : [], [['Parent 1', person('registration.p1', true)], ['Parent 2', person('registration.p2')],
+    ['Emergency contact', [['registration.emergency.name', 'Name', 'name'], ['registration.emergency.relationship', 'Relationship', 'text'], ['registration.emergency.cell', 'Cell', 'cell']]],
+    ['Address', [['registration.address.street', 'Street', 'text'], ['registration.address.suburb', 'Suburb', 'text'], ['registration.address.city', 'City', 'text'], ['registration.address.postal', 'Postal code', 'text']]],
+    ['Payment', [['registration.payment', 'Payment plan', 'plan']]]]);
+}
+const readAt = (o, path) => path.split('.').reduce((x, k) => x == null ? '' : x[k], o) || '';
+const writeAt = (o, path, v) => { const ks = path.split('.'), last = ks.pop(); ks.reduce((x, k) => x[k], o)[last] = v; };
+const NOBODY = { first: '', surname: '', relationship: '', cell: '', email: '' };
+function edit(id) {
+  const old = store.get(id); if (!old) return home();
+  $('#bar').classList.remove('hidden'); header('Change details', old.parent_name);
+  const f = JSON.parse(JSON.stringify(old)), r = f.registration;
+  if (r) { r.p1 = r.p1 || Object.assign({}, NOBODY); r.p2 = r.p2 || Object.assign({}, NOBODY); }
+  const full = r ? (r.p1.first + ' ' + r.p1.surname).trim() : '';
+  const tie = r ? { name: sameMail(full, f.parent_name), cell: sameCell(r.p1.cell, f.whatsapp), mail: sameMail(r.p1.email, f.email) } : {};
+  editing = { old, start: JSON.parse(JSON.stringify(f)), f, tie, busy: false };
+  const pick = (k, list, v) => '<select data-k="' + k + '">' + (list.includes(v) ? '' : '<option value="' + esc(v) + '">' + esc(v || 'Choose…') + '</option>') + list.map(o => '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
+  const box = ([k, label, kind]) => { const v = readAt(f, k), t = kind.replace('?', '');
+    return '<label class="field">' + label + (kind === 'class' ? pick(k, GROUPS.map(x => x.name), v) : kind === 'days' ? pick(k, ['Mondays', 'Wednesdays', 'Mondays and Wednesdays'], v) : kind === 'plan' ? pick(k, PLANS, v) :
+      kind === 'long' ? '<textarea data-k="' + k + '" placeholder="None">' + esc(v) + '</textarea>' :
+      '<input data-k="' + k + '" type="' + ({ cell: 'tel', email: 'email', date: 'date' }[t] || 'text') + '"' + (t === 'date' ? ' max="' + today() + '"' : '') + ' autocomplete="off"' + (t === 'email' ? ' autocapitalize="off"' : '') + ' value="' + esc(v) + '">') + '</label>' + (kind === 'days' || kind === 'plan' ? '<p class="fee-note" data-fee></p>' : ''); };
+  $('#view').innerHTML = '<p class="lead">' + (r ? 'The signed registration form stays as the parent sent it. Changes here are used from now on.' : 'She registers through her link, so only the contact details are here for now.') + '</p>' +
+    editFields(f, tie).map(([title, boxes], i) => r && i >= r.gymnasts.length && title !== 'Who the club contacts' ? '<details class="box"><summary>' + esc(title) + '</summary><div class="in">' + boxes.map(box).join('') + '</div></details>' : '<div class="box"><h2>' + esc(title) + '</h2>' + boxes.map(box).join('') + '</div>').join('') +
+    '<div class="edit-err hidden" id="edit-err" role="alert"></div><div class="two" style="margin-top:26px"><button type="button" class="btn" data-edit="cancel">Cancel</button><button type="button" class="btn dark" data-edit="save">Save changes</button></div>';
+}
+/* What is typed now, on a copy, with the contact details following Parent 1 where they were the same */
+function edited() {
+  const { start, tie } = editing, f = JSON.parse(JSON.stringify(start)), r = f.registration;
+  document.querySelectorAll('[data-k]').forEach(i => { writeAt(f, i.dataset.k, i.value.trim()); });
+  if (r) {
+    if (tie.name) f.parent_name = (r.p1.first + ' ' + r.p1.surname).trim() === (start.registration.p1.first + ' ' + start.registration.p1.surname).trim() ? start.parent_name : (r.p1.first + ' ' + r.p1.surname).trim();
+    if (tie.cell && r.p1.cell !== start.registration.p1.cell) f.whatsapp = r.p1.cell;
+    if (tie.mail && r.p1.email !== start.registration.p1.email) f.email = r.p1.email;
+  }
+  return f;
+}
+/* First problem on the page, as { k, text }, or null */
+function editProblem(f, tie) {
+  for (const [title, boxes] of editFields(f, tie)) for (const [k, label, kind] of boxes) {
+    const v = readAt(f, k), t = kind.replace('?', ''), who = title + ', ' + label.toLowerCase() + ': ';
+    if (!v && ['name', 'cell', 'email', 'class', 'days', 'plan', 'date'].includes(kind)) return { k, text: who + 'please fill this in.' };
+    if (v && t === 'cell' && !/^\d{10,14}$/.test(digitsOf(v))) return { k, text: who + 'that does not look like a full number.' };
+    if (v && t === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return { k, text: who + 'that does not look like an email address.' };
+    if (v && t === 'date' && (!/^\d{4}-\d\d-\d\d$/.test(v) || v > today() || v < '2000-01-01')) return { k, text: who + 'please check the date.' };
+    if (k === 'registration.p2.first' && !v && Object.values(f.registration.p2).some(Boolean)) return { k, text: 'Parent 2: please fill in the first name.' };
+  }
+  return null;
+}
+function editChanges(a, b, tie) {
+  return editFields(a, tie).flatMap(([title, boxes]) => boxes.filter(([k]) => readAt(a, k) !== readAt(b, k)).map(([k, label]) => title + ', ' + label.toLowerCase() + ': ' + (readAt(a, k) || 'nothing') + ' → ' + (readAt(b, k) || 'nothing')));
+}
+document.addEventListener('change', e => {
+  if (!editing || !e.target.matches('select[data-k]')) return;
+  const c = editing.f.registration ? feeChange(editing.old, edited(), today()) : { text: '' };
+  document.querySelectorAll('[data-fee]').forEach(p => { p.textContent = ''; });
+  const near = e.target.closest('.box').querySelector('[data-fee]'); if (near) near.textContent = c.text.replace(/R(\d+)/g, (m, n) => R(Number(n)));
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-edit]'); if (!b || !editing || editing.busy) return;
+  const back = () => { const id = editing.old.id; editing = null; if (depth > 0) { depth--; history.back(); } else location.hash = 'family/' + id; };
+  if (b.dataset.edit === 'cancel') return back();
+  const f = edited(), err = $('#edit-err'), say = t => { err.textContent = t; err.classList.remove('hidden'); };
+  const changes = editChanges(editing.start, f, editing.tie); if (!changes.length) { toast('Nothing changed'); return back(); }
+  const bad = editProblem(f, editing.tie);
+  if (bad) { say(bad.text); const i = document.querySelector('[data-k="' + bad.k + '"]'), d = i.closest('details'); if (d) d.open = true; i.focus(); return; }
+  const fees = f.registration ? feeChange(editing.old, f, today()).fees : {};
+  if (f.registration && !f.registration.p2.first) f.registration.p2 = null;
+  if (f.registration && !f.registration.p1.first) f.registration.p1 = null;
+  editing.busy = true; b.disabled = true; b.textContent = 'Saving…'; err.classList.add('hidden');
+  try { await store.change(editing.old, f, fees, 'Changed: ' + changes.join('; ')); toast('Changes saved'); back(); }
+  catch (x) { console.error(x); editing.busy = false; b.disabled = false; b.textContent = 'Save changes'; say('Not saved. Check your connection and try again. Nothing you typed is lost.'); }
+});
+
+/* ================= Message parents ================= */
+const GROUPS_TO = () => [['members', 'All members'], ['approved', 'Everyone approved, paid or not']].concat(Object.values(CLASS_DAYS).map(d => ['day:' + d, d.replace(/s$/, '') + ' classes']), GROUPS.map(g => ['class:' + g.name, g.name]), [['pay', 'Waiting for payment'], ['register', 'Waiting for registration']]);
+function audience(who, fams) {
+  const [kind, x] = who.split(':'), st = f => stage(f), girls = f => f.registration ? f.registration.gymnasts : [];
+  return fams.filter(f => ({ members: st(f) === 'paid', approved: ['paid', 'pay', 'register'].includes(st(f)), pay: st(f) === 'pay', register: st(f) === 'register',
+    day: ['paid', 'pay'].includes(st(f)) && girls(f).some(g => g.days.includes(x)), class: ['paid', 'pay'].includes(st(f)) && girls(f).some(g => g.class === x) })[kind]).sort((a, b) => a.parent_name.localeCompare(b.parent_name));
+}
+const blankMsg = () => ({ who: '', off: [], subject: '', body: '', id: '', wa: [], list: false, busy: false });
+let msg = blankMsg();
+const msgTo = () => audience(msg.who, store.all()).filter(f => !msg.off.includes(f.id));
+const firstName = f => { const n = f.parent_name.trim().split(/\s+/)[0]; return n.charAt(0).toUpperCase() + n.slice(1); };
+const waText = f => 'Hi ' + firstName(f) + ',\n\n' + msg.body.trim() + '\n\n' + me + '\nPrestige Gymnastics';
+const families_ = n => n + (n === 1 ? ' family' : ' families');
+function message() {
+  $('#bar').classList.remove('hidden'); header('Message parents', '');
+  if (!msg.who) msg.who = audience('members', store.all()).length ? 'members' : 'approved';
+  $('#view').innerHTML = '<label class="field">Send to<select id="msg-who">' + GROUPS_TO().map(([v, t]) => '<option value="' + esc(v) + '"' + (v === msg.who ? ' selected' : '') + '>' + esc(t) + ' (' + audience(v, store.all()).length + ')</option>').join('') + '</select></label><div id="msg-to"></div>' +
+    '<label class="field">Subject<input id="msg-subject" maxlength="150" autocomplete="off" placeholder="For the email only" value="' + esc(msg.subject) + '"></label><label class="field">Message<textarea id="msg-body" maxlength="5000" placeholder="e.g. There are no classes this Monday. We see everyone again on Wednesday." style="min-height:150px">' + esc(msg.body) + '</textarea></label>' +
+    '<p class="lead" style="font-size:.9rem">It starts with "Hi" and the parent\'s name, and ends with the club\'s name. Each parent gets their own, so nobody sees anyone else\'s details.</p><div id="msg-send"></div><div id="msg-old"></div>';
+  drawTo(); drawSend(); drawOld();
+}
+function drawTo() {
+  const all = audience(msg.who, store.all()), n = msgTo().length, open = !!$('#msg-to details[open]');
+  $('#msg-to').innerHTML = all.length ? '<details class="aside" style="margin:-2px 0 16px"' + (open ? ' open' : '') + '><summary>' + (n === all.length ? 'Goes to ' + families_(n) : 'Goes to ' + n + ' of ' + families_(all.length)) + '. Tap to see or change.</summary>' + all.map(f => '<label class="to"><input type="checkbox" data-to="' + esc(f.id) + '"' + (msg.off.includes(f.id) ? '' : ' checked') + '><span>' + esc(f.parent_name) + '<small>' + esc(girlsLine(f)) + '</small></span></label>').join('') + '</details>' : '<p class="lead" style="margin:-4px 0 16px">Nobody in this group yet.</p>';
+}
+function drawSend() {
+  const to = msgTo();
+  $('#msg-send').innerHTML = (msg.list ? '<div class="group-title">WhatsApp, one by one</div><p class="lead">Tap a name. WhatsApp opens with the message ready, and you press send. ' + msg.wa.filter(i => to.some(f => f.id === i)).length + ' of ' + to.length + ' opened.</p>' + to.map(f => '<a class="row" data-wa="' + esc(f.id) + '" aria-pressed="' + msg.wa.includes(f.id) + '" style="text-decoration:none" href="' + esc('https://wa.me/' + intl(f.whatsapp) + '?text=' + encodeURIComponent(waText(f))) + '" target="_blank" rel="noopener"><span class="tick">' + ICON.tick + '</span><span class="main"><span class="name">' + esc(f.parent_name) + '</span></span></a>').join('') + '<div style="height:18px"></div>' : '') +
+    '<div class="edit-err hidden" id="msg-err" role="alert"></div><div id="msg-ask"></div><div class="two"><button type="button" class="btn dark" data-msg="email">Email ' + to.length + '</button><button type="button" class="btn wa" data-msg="wa">' + ICON.wa + 'WhatsApp</button></div><button type="button" class="linkish" data-msg="copy">Copy the message for a WhatsApp group</button>';
+}
+async function drawOld() {
+  try { const l = await store.messages(), box = $('#msg-old'); if (box && l.length) box.innerHTML = '<div class="group-title">Emailed before</div><ul class="log" style="margin-top:0">' + l.map(m => '<li><small>' + esc(f4.format(new Date(m.sent_at)) + ' · ' + families_(m.sent_to) + ' · ' + nameOf(m.by_email)) + '</small>' + esc(m.subject) + '</li>').join('') + '</ul>'; } catch (err) { console.error(err); }
+}
+const msgSay = t => { const e = $('#msg-err'); e.textContent = t; e.classList.remove('hidden'); e.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+/* Any change makes it a new message: a new id, and the WhatsApp ticks start again */
+function msgChanged(redraw) { msg.id = ''; msg.wa = []; const had = msg.list; msg.list = false; if (redraw || had || ($('#msg-ask') && $('#msg-ask').innerHTML)) drawSend(); }
+document.addEventListener('input', e => {
+  if (e.target.id === 'msg-subject') { msg.subject = e.target.value; msg.id = ''; if ($('#msg-ask').innerHTML) $('#msg-ask').innerHTML = ''; }
+  if (e.target.id === 'msg-body') { msg.body = e.target.value; msgChanged(); }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'msg-who') { msg.who = e.target.value; msg.off = []; drawTo(); msgChanged(true); }
+  if (e.target.dataset.to) { const id = e.target.dataset.to; msg.off = e.target.checked ? msg.off.filter(x => x !== id) : msg.off.concat(id); drawTo(); msgChanged(true); }
+});
+document.addEventListener('click', async e => {
+  const w = e.target.closest('[data-wa]'), b = e.target.closest('[data-msg]');
+  if (w) { if (!msg.wa.includes(w.dataset.wa)) msg.wa.push(w.dataset.wa); setTimeout(() => { if ($('#msg-send')) drawSend(); }, 400); return; }
+  if (!b || msg.busy) return;
+  const kind = b.dataset.msg, to = msgTo();
+  if (kind === 'no') { $('#msg-ask').innerHTML = ''; return; }
+  $('#msg-err').classList.add('hidden');
+  if (!msg.body.trim()) return msgSay('Please write the message first.');
+  if (kind === 'copy') { try { await navigator.clipboard.writeText(msg.body.trim() + '\n\n' + me + '\nPrestige Gymnastics'); toast('Copied'); } catch (err) { toast('Could not copy'); } return; }
+  if (!to.length) return msgSay('Please choose who it goes to.');
+  if (kind === 'wa') { msg.list = true; drawSend(); $('#msg-send').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+  if (!msg.subject.trim()) return msgSay('Please fill in a subject for the email.');
+  if (kind === 'email') {
+    $('#msg-ask').innerHTML = '<div class="confirm" style="margin:0 0 16px"><h2>Email ' + families_(to.length) + '?</h2><p>' + esc(msg.subject.trim()) + '</p><div class="msg-look">' + esc('Hi ' + firstName(to[0]) + ',\n\n' + msg.body.trim() + '\n\nWarm regards,\nPrestige Gymnastics') + '</div><p>It goes out straight away and cannot be taken back.</p><div class="two"><button type="button" class="btn" data-msg="no">Cancel</button><button type="button" class="btn dark" data-msg="send">Send now</button></div></div>';
+    $('#msg-ask').scrollIntoView({ block: 'center', behavior: 'smooth' }); return;
+  }
+  if (kind === 'send') {
+    msg.id = msg.id || crypto.randomUUID();   // a second try keeps the same id, so nobody can get it twice
+    msg.busy = true; b.disabled = true; b.textContent = 'Sending…'; document.querySelectorAll('#msg-subject, #msg-body, #msg-who, [data-to]').forEach(i => { i.disabled = true; });
+    let j = {}; try { j = await store.send({ id: msg.id, subject: msg.subject.trim(), body: msg.body.trim(), families: to.map(f => f.id) }); } catch (err) { console.error(err); j = { problem: 'No answer yet. Check your connection and tap Send now again: nobody gets it twice.' }; }
+    msg.busy = false;
+    if (j.ok) { msg = blankMsg(); if (currentPage === 'message') message(); window.scrollTo(0, 0); return toast('Emailed ' + families_(j.sent)); }
+    if (currentPage !== 'message') return;
+    b.disabled = false; b.textContent = 'Send now'; document.querySelectorAll('#msg-subject, #msg-body, #msg-who, [data-to]').forEach(i => { i.disabled = false; }); msgSay(j.problem || 'The emails did not go out. Please try again.');
+  }
+});
 
 /* ================= Payments ================= */
 const longDay = d => f1.format(dateOf(d));
@@ -1014,7 +1221,7 @@ document.addEventListener('click', e => {
     return openForm(line, '<h2>Undo this payment?</h2><p>' + R(sum) + ' from ' + esc(f.parent_name) + ' will show as not paid.' + (paid.dep ? ' The deposit goes back to From the bank, on the Payments page.' : '') + (leaves ? ' It is their first payment, so they go back to Waiting for payment and leave Classes until it is paid.' : '') + '</p>' + formButtons('Undo payment'), { kind: 'undo', f, d, paid, leaves, sum });
   }
   if (w) {
-    const f = store.get($('#view').dataset.family), term = w.dataset.fees, own = (f.fees || {})[term], ds = duesOf(f).filter(y => y.term === term), each = feeEach(f), dates = ds[0].needs ? ds[0].dates : duesOf(Object.assign({}, f, { fees: {}, payments: [], paid_at: null })).filter(y => y.term === term).flatMap(y => y.needs ? y.dates : [y.date]);
+    const f = store.get($('#view').dataset.family), term = w.dataset.fees, own = (f.fees || {})[term], ds = duesOf(f).filter(y => y.term === term), each = feeEach(f), dates = ds[0].needs ? ds[0].dates : duesOf(Object.assign({}, f, { fees: {}, payments: [], paid_at: null, registration: own ? Object.assign({}, f.registration, { payment: own.length > 1 ? PLANS[1] : PLANS[0] }) : f.registration })).filter(y => y.term === term).flatMap(y => y.needs ? y.dates : [y.date]);
     const reg = ds[0].joining ? regFeeOf(f) : 0, before = i => Math.max(0, (ds[0].payments || []).filter(y => y.part === i).reduce((t, y) => t + Number(y.amount), 0) - (i === 0 ? reg : 0));   // what was already paid is filled in
     return openForm(w.closest('.part') || w, '<h2>' + TERMS.find(t => t.key === term).name + ' amounts</h2><p>' + (ds[0].needs ? esc(needsWhy(f, ds[0])) : 'For all her girls together.') + (reg ? ' Leave out the ' + R(reg) + ' registration fee: the app adds it.' : '') + '</p>' +
       dates.map((dt, i) => '<label class="field">' + (i === 0 && ds[0].joining ? 'First payment' : 'Due ' + esc(longDay(dt))) + '<input data-amount inputmode="decimal" autocomplete="off" placeholder="0" value="' + (own ? money(Number(own[i] || 0)) : ds[0].needs ? (before(i) ? money(before(i)) : '') : each || '') + '"></label>').join('') + formButtons('Save amounts'), { kind: 'fees', f, term, joining: ds[0].joining });
@@ -1114,20 +1321,24 @@ function classes() {
   for (let i = 0; days.length < 2 && i < 14; i++) { const d = addDays(firstDay(), i); if (CLASS_DAYS[weekday(d)]) days.push(d); }
   for (let i = 1; past.length < 4 && i < 30; i++) { const d = addDays(today(), -i); if (CLASS_DAYS[weekday(d)] && (TEST || d >= CLASSES_START)) past.push(d); }
   const block = (d, done) => '<div class="group-title">' + esc(dayLabel(d)) + '</div>' + GROUPS.map(gr => {
-    const exp = ms.filter(m => expectedOn(m, d, gr.name) || (d > today() && m.class === gr.name && m.days.includes(CLASS_DAYS[weekday(d)]))), rec = att[d + '|' + gr.name];
+    const rec = att[d + '|' + gr.name], exp = ms.filter(m => inClass(m, rec, d, gr.name));
     const pill = rec ? rec.present.length + ' of ' + exp.length + ' here' : exp.length + (exp.length === 1 ? ' girl' : ' girls');
     return '<button type="button" class="card" data-go="class/' + d + '/' + encodeURIComponent(gr.name) + '">' + thumb(gr.name.replace('Ages ', '').replace(' and up', '+').replace(' to ', '–'), rec ? 'paid' : 'class') + '<span class="main"><span class="meta" style="color:var(--st-' + (rec ? 'paid' : 'class') + ')">' + esc(rec ? 'Attendance taken' : gr.time.replace(' to ', ' – ')) + '</span><span class="name">' + esc(gr.name) + '</span><span class="line">' + esc(pill) + '</span></span></button>';
   }).join('');
   $('#view').innerHTML = days.map(d => block(d)).join('') + (past.length ? '<div class="group-title" style="margin-top:30px">Earlier</div>' : '') +
     past.map(d => '<details class="box"><summary>' + esc(f2.format(dateOf(d))) + '</summary><div class="in" style="padding-top:0">' + block(d, true).replace(/<div class="group-title">.*?<\/div>/, '') + '</div></details>').join('');
 }
+/* Who to list for a class: a saved past class keeps its own list; today and later follow the girls' class and days now */
+function inClass(m, rec, d, group) {
+  const now = m.class === group && m.days.includes(CLASS_DAYS[weekday(d)] || '#') && (d >= m.since || d > today());
+  return rec && rec.expected ? rec.expected.includes(m.gid) || (d >= today() && now) : now;
+}
 let ticked = null;
 function klass(d, group) {
   $('#bar').classList.remove('hidden');
   const gr = GROUPS.find(x => x.name === group); if (!gr || !CLASS_DAYS[weekday(d)]) return classes();
   header(group, dayLabel(d) + ' · ' + gr.time);
-  const all = members(), exp = all.filter(m => m.class === group && m.days.includes(CLASS_DAYS[weekday(d)]) && (d >= m.since || d > today())).sort((a, b) => a.first.localeCompare(b.first));
-  const rec = store.att()[d + '|' + group];
+  const rec = store.att()[d + '|' + group], exp = members().filter(m => inClass(m, rec, d, group)).sort((a, b) => a.first.localeCompare(b.first));
   if (!ticked || ticked.key !== d + '|' + group) ticked = { key: d + '|' + group, set: new Set(rec ? rec.present : []) };
   const future = d > today();
   let h = '<p class="lead">' + (future ? exp.length + (exp.length === 1 ? ' girl' : ' girls') + ' expected.' : rec ? 'Saved by ' + esc(rec.by) + ' at ' + esc(f4.format(new Date(rec.saved_at))) + '. Tap to change.' : 'Tap each girl who is here.') + '</p>';
@@ -1179,7 +1390,7 @@ document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act, f = store.get($('#view').dataset.family);
   if (act === 'note') { const t = $('#note-text').value.trim(); if (!t) return $('#note-text').focus(); logIt(f, t, 'note'); store.save(f); family(f.id); $('details.box:last-of-type').open = true; toast('Note saved'); }
-  if (act === 'save-att') { const key = $('#view').dataset.class; store.saveAtt(key, { present: [...ticked.set], saved_at: new Date().toISOString(), by: me }, [...document.querySelectorAll('[data-tick]')].map(b => b.dataset.tick)); ticked = null; toast('Attendance saved'); if (depth > 0) { depth--; history.back(); } else location.hash = 'classes'; }
+  if (act === 'save-att') { const key = $('#view').dataset.class; const listed = [...document.querySelectorAll('[data-tick]')].map(b => b.dataset.tick); store.saveAtt(key, { present: [...ticked.set], expected: listed, saved_at: new Date().toISOString(), by: me }, listed); ticked = null; toast('Attendance saved'); if (depth > 0) { depth--; history.back(); } else location.hash = 'classes'; }
 });
 
 /* ================= Outcome pop-ups ================= */
@@ -1244,7 +1455,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('visibilitychange', async () => {   // fresh data when the app comes back to the front
   if (document.visibilityState !== 'visible' || TEST || !sb || !signedIn || Date.now() - loadedAt < 30000) return;
   const page = (location.hash.slice(1) || 'home').split('/')[0];
-  if (['family', 'class'].includes(page)) return;   // never redraw under someone's fingers
+  if (['family', 'class', 'edit', 'message'].includes(page)) return;   // never redraw under someone's fingers
   try { await loadAll(); render(); } catch (err) {}
 });
 start();
