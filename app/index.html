@@ -160,6 +160,15 @@
   .term { font: 500 1rem var(--font); margin: 18px 0 2px; }
   .field { display: block; font: 500 .9rem var(--font); color: var(--soft); margin: 0 0 12px; }
   .field input { display: block; width: 100%; min-width: 0; margin-top: 6px; min-height: 50px; padding: 0 14px; border-radius: 10px; border: 1.5px solid #CACACB; background: #fff; color: var(--ink); font-size: 17px; -webkit-appearance: none; appearance: none; text-align: left; }
+  .dep { padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .dep b { font-weight: 500; font-size: 1.15rem; }
+  .dep small { display: block; color: var(--soft); font-size: .92rem; margin-top: 1px; overflow-wrap: anywhere; }
+  .dep p { margin: 8px 0 12px; font-size: .98rem; }
+  .dep strong { font-weight: 500; }
+  .dep-do { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bank-problem { margin: 12px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--no-bg); color: var(--no); font-size: .92rem; }
+  .aside { margin-top: 10px; } .aside summary { color: var(--soft); font-size: .92rem; cursor: pointer; }
+  .field select { display: block; width: 100%; margin-top: 6px; min-height: 50px; padding: 0 12px; border-radius: 10px; border: 1.5px solid #CACACB; background: #fff; color: var(--ink); font: 400 17px var(--font); }
   .confirm.in-list { margin: 0 0 14px; }
 
   /* Attendance */
@@ -294,32 +303,38 @@ const DAY = 86400000;
 
 /* ================= Data (test version: this browser only) =================
    The real version swaps these two stores for the club's database; the screens stay the same. */
-const FKEY = 'prestige-club-test-v3', AKEY = 'prestige-club-attendance-v2';
+const BKEY = 'prestige-club-bank-v1', FKEY = 'prestige-club-test-v4', AKEY = 'prestige-club-attendance-v2';
 let me = 'Lisa', myEmail = '';
 const TEST = /[?&]test\b/.test(location.search);
 const SUPABASE_URL = 'https://ueeprezzgbkgfycdkhno.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_5zn9W64HvoBdS9GyQg43Yw_su6KlZey';   // public by design; the database rules do the protecting
 const NAMES = { 'lisa@prestigegymnastics.co.za': 'Lisa', 'admin@prestigegymnastics.co.za': 'Michael' };
 const nameOf = email => NAMES[String(email || '').toLowerCase()] || String(email || '').split('@')[0] || 'System';
+const together = (p, q) => p.id === q.id || (!!q.dep && p.dep === q.dep);
+const testDep = (id, state) => { const b = testStore.bank(); b.deps.find(d => d.id === id).state = state; localStorage.setItem(BKEY, JSON.stringify(b)); };
 const testStore = {
   all() { const raw = localStorage.getItem(FKEY); if (raw) try { return JSON.parse(raw); } catch (e) {} seed(); return JSON.parse(localStorage.getItem(FKEY)); },
   get(id) { return store.all().find(f => f.id === id); },
   save(f) { const l = store.all(); l[l.findIndex(x => x.id === f.id)] = f; localStorage.setItem(FKEY, JSON.stringify(l)); },
   pay(f, pay, member, note) { (f.payments = f.payments || []).push(pay); if (member) f.paid_at = new Date(pay.on + 'T00:00:00+02:00').toISOString(); logIt(f, note); store.save(f); },
-  undo(f, pay, leaves, note) { f.payments = (f.payments || []).filter(p => p.id !== pay.id); if (leaves) f.paid_at = null; logIt(f, note); store.save(f); },
+  undo(f, pay, leaves, note) { f.payments = (f.payments || []).filter(p => !together(p, pay)); if (pay.dep) testDep(pay.dep, 'new'); if (leaves) f.paid_at = null; logIt(f, note); store.save(f); },
   setFees(f, term, amounts, note) { (f.fees = f.fees || {})[term] = amounts; (f.feesAt = f.feesAt || {})[term] = new Date().toISOString(); logIt(f, note); store.save(f); },
+  bank() { store.all(); return JSON.parse(localStorage.getItem(BKEY)); },
+  useDep(f, dep, lines, member, note) { lines.forEach(l => f.payments.push(Object.assign({ on: dep.on, dep: dep.id }, l))); if (member) f.paid_at = new Date(dep.on + 'T00:00:00+02:00').toISOString(); logIt(f, note); store.save(f); testDep(dep.id, 'used'); },
+  linkDep(f, dep, p) { f.payments.find(x => x.id === p.id).dep = dep.id; store.save(f); testDep(dep.id, 'used'); },
+  asideDep(dep, aside) { testDep(dep.id, aside ? 'aside' : 'new'); },
   att() { store.all(); try { return JSON.parse(localStorage.getItem(AKEY)) || {}; } catch (e) { return {}; } },
   saveAtt(key, rec) { const a = store.att(); a[key] = rec; localStorage.setItem(AKEY, JSON.stringify(a)); },
-  reset() { localStorage.removeItem(FKEY); localStorage.removeItem(AKEY); },
+  reset() { localStorage.removeItem(FKEY); localStorage.removeItem(BKEY); localStorage.removeItem(AKEY); },
 };
 
 /* ---------- Real data, through the locked database ---------- */
-let sb = null, CACHE = { fams: [], att: {} };
+let sb = null, CACHE = { fams: [], att: {}, bank: { deps: [], status: {} } };
 function fromDb(r) {
   const reg = (r.registrations || []).sort((a, b) => new Date(b.received_at) - new Date(a.received_at))[0];
   const p = (pre) => reg && reg[pre + '_first_name'] ? { first: reg[pre + '_first_name'], surname: reg[pre + '_surname'] || '', relationship: reg[pre + '_relationship'] || '', cell: reg[pre + '_cell'] || '', email: reg[pre + '_email'] || '' } : null;
   return {
-    payments: (r.payments || []).filter(p => !p.undone_at).map(p => ({ id: p.id, term: p.term, part: p.part, seq: p.seq, amount: Number(p.amount), on: p.paid_on })),
+    payments: (r.payments || []).filter(p => !p.undone_at).map(p => ({ id: p.id, term: p.term, part: p.part, seq: p.seq, amount: Number(p.amount), on: p.paid_on, dep: p.deposit_id || null })),
     fees: Object.fromEntries((r.fee_changes || []).map(c => [c.term, c.amounts.map(Number)])), feesAt: Object.fromEntries((r.fee_changes || []).map(c => [c.term, c.changed_at])),
     id: r.id, ref: r.ref, token: r.token, received: r.created_at, parent_name: r.parent_name, whatsapp: r.whatsapp, email: r.email,
     outcome: r.outcome, outcome_at: r.outcome_at, pending_note: r.pending_note || '', paid_at: r.paid_at, payment_email_at: r.payment_email_at, payment_reminder_at: r.payment_reminder_at, register_reminder_at: r.register_reminder_at,
@@ -342,11 +357,14 @@ function loadAll() {   // one load at a time: a second call waits for the one al
   return loading;
 }
 async function loadAllNow() {
-  const [f, a] = await Promise.all([
+  const [f, a, b, c] = await Promise.all([
     sb.from('families').select('*, waitlist_children(*), registrations(*), gymnasts(*), notes(*), payments(*), fee_changes(*)').order('created_at'),
     sb.from('class_sessions').select('*, attendance(*)'),
+    sb.from('bank_deposits').select('*').in('state', ['new', 'aside']).order('paid_on', { ascending: false }).limit(300),
+    sb.from('bank_status').select('*'),
   ]);
-  if (f.error || a.error) throw (f.error || a.error);
+  const bad = [f, a, b, c].find(x => x.error); if (bad) throw bad.error;
+  CACHE.bank = { deps: b.data.map(d => ({ id: d.id, on: d.paid_on, amount: Number(d.amount), text: d.description, state: d.state })), status: c.data[0] || {} };
   CACHE.fams = f.data.map(fromDb);
   CACHE.att = {};
   a.data.forEach(sx => { CACHE.att[sx.class_date + '|' + sx.class_group] = { present: sx.attendance.filter(x => x.present).map(x => x.gymnast_id), saved_at: sx.saved_at, by: nameOf(sx.saved_by) }; });
@@ -374,10 +392,22 @@ const dbStore = {
     call('record_payment', { p_id: pay.id, p_family: f.id, p_term: pay.term, p_part: pay.part, p_seq: pay.seq, p_amount: pay.amount, p_paid_on: pay.on, p_member: member, p_note: note });
   },
   undo(f, pay, leaves, note) {
-    f.payments = f.payments.filter(p => p.id !== pay.id); if (leaves) f.paid_at = null; noted(f, note);
-    call('undo_payment', { p_id: pay.id, p_family: f.id, p_not_member: leaves, p_note: note });
+    f.payments = f.payments.filter(p => !together(p, pay)); if (leaves) f.paid_at = null; noted(f, note);
+    const back = call('undo_payment', { p_id: pay.id, p_family: f.id, p_not_member: leaves, p_note: note });
+    if (pay.dep) back.then(loadAll).then(() => { if (location.hash === '#pay') render(); }).catch(() => {});   // its deposit is open again
   },
   setFees(f, term, amounts, note) { f.fees[term] = amounts; f.feesAt[term] = new Date().toISOString(); noted(f, note); call('set_fees', { p_family: f.id, p_term: term, p_amounts: amounts, p_note: note }); },
+  bank() { return CACHE.bank; },
+  useDep(f, dep, lines, member, note) {
+    lines.forEach(l => f.payments.push(Object.assign({ on: dep.on, dep: dep.id }, l))); if (member) f.paid_at = new Date(dep.on + 'T00:00:00+02:00').toISOString(); dep.state = 'used'; noted(f, note);
+    call('use_deposit', { p_deposit: dep.id, p_family: f.id, p_lines: lines, p_member: member, p_note: note });
+  },
+  linkDep(f, dep, p) { p.dep = dep.id; dep.state = 'used'; call('link_deposit', { p_deposit: dep.id, p_payment: p.id, p_family: f.id }); },
+  asideDep(dep, aside) {
+    dep.state = aside ? 'aside' : 'new';
+    if (aside) call('take_deposit', { p_deposit: dep.id, p_state: 'aside', p_family: null });
+    else sb.from('bank_deposits').update({ state: 'new', handled_at: null, handled_by: null }).eq('id', dep.id).eq('state', 'aside').select('id').then(({ data, error }) => { if (error || !data.length) throw (error || new Error('not saved')); }).catch(failed);
+  },
   att() { return CACHE.att; },
   saveAtt(key, rec, expected) {
     CACHE.att[key] = rec;
@@ -484,6 +514,50 @@ function monthTotals(fams, now) {
 }
 const NTH = ['1st', '2nd', '3rd'];
 const partName = d => d.of > 1 ? NTH[d.nth - 1] + ' of ' + d.of + ' for ' + d.name : d.name;
+/* Which open payments an amount covers, oldest first. exact = it ends precisely on a payment. */
+function allocate(f, amount) {
+  const lines = [];
+  let rest = Math.round(amount * 100), exact = false;
+  for (const d of duesOf(f)) {
+    if (!rest) break;
+    if (d.needs) { if (!lines.length) return { lines, rest: rest / 100, exact: false, needs: true }; break; }
+    if (!d.left) continue;
+    const take = Math.min(rest, Math.round(d.left * 100)), seqs = d.payments.map(p => p.seq || 0);
+    lines.push({ term: d.term, part: d.part, seq: seqs.length ? Math.max(...seqs) + 1 : 0, amount: take / 100, due: d });
+    rest -= take; exact = !rest && take === Math.round(d.left * 100);
+  }
+  return { lines, rest: rest / 100, exact, needs: false };
+}
+const becomesMember = (f, a) => !f.paid_at && a.lines.some(l => l.due.joining && l.amount === l.due.left);
+/* What to suggest for one deposit. kind: 'ready' (reference and amount both fit), 'already' (Lisa tapped Paid for it), or 'check' with a reason. */
+function suggest(dep, fams) {
+  const known = fams.filter(f => ['pay', 'paid'].includes(stage(f))), numbers = dep.text.match(/\d+/g) || [];
+  const byRef = fams.filter(f => numbers.includes(f.ref));
+  if (byRef.length > 1) return { kind: 'check', why: 'It has more than one family\'s reference.' };
+  const words = ' ' + dep.text.toLowerCase().replace(/[^\p{L}]+/gu, ' ') + ' ';
+  const named = f => [f.parent_name.trim().split(/\s+/).pop()].concat(f.registration.gymnasts.map(g => g.surname)).some(n => n && n.length > 2 && words.includes(' ' + n.toLowerCase().replace(/[^\p{L}]+/gu, ' ').trim() + ' '));
+  const byName = byRef.length ? [] : known.filter(named), f = byRef[0] || (byName.length === 1 ? byName[0] : null);
+  if (!f) return { kind: 'check', why: byName.length ? 'No reference, and the name fits more than one family.' : 'No reference the app knows.' };
+  if (!known.includes(f)) return { kind: 'check', why: f.parent_name + '\'s reference, but they are not approved and registered yet.' };
+  const same = (f.payments || []).find(p => p.id && !p.dep && Number(p.amount) === dep.amount && Math.abs(daysBetween(p.on, dep.on)) <= 5);
+  if (same) return byRef.length ? { kind: 'already', f, payment: same } : { kind: 'check', f, why: 'No reference, but the name fits. You may have marked this one as paid already.' };
+  const a = allocate(f, dep.amount);
+  if (a.needs) return { kind: 'check', f, why: 'Work out ' + f.parent_name + '\'s amount first.' };
+  if (!byRef.length) return { kind: 'check', f, why: 'No reference, but the name fits.' };
+  if (a.rest) return { kind: 'check', f, why: 'Right reference, but it is more than everything still open this year.' };
+  if (!a.exact) return { kind: 'check', f, why: 'Right reference, but the amount does not fit what is due.' };
+  return { kind: 'ready', f, a };
+}
+/* All open deposits, oldest first. A second one from the same family waits until the first is dealt with. */
+function suggestions(deps, fams) {
+  const busy = new Set();
+  return deps.filter(d => d.state === 'new').sort((a, b) => a.on.localeCompare(b.on)).map(dep => {
+    const s = suggest(dep, fams);
+    if (s.f && busy.has(s.f.id)) return { dep, kind: 'wait', f: s.f, why: 'Deal with the earlier deposit from ' + s.f.parent_name + ' first.' };
+    if (s.f) busy.add(s.f.id);
+    return Object.assign({ dep }, s);
+  });
+}
 /* ================= end of Who owes what ================= */
 
 /* ================= Test families (made up) ================= */
@@ -531,6 +605,13 @@ function seed() {
   const johan = list.find(f => f.parent_name === 'Johan Toets'); johan.registration.payment = 'Full term in advance';
   list.filter(f => f.paid_at).forEach(f => { const d = duesOf(Object.assign({}, f, { paid_at: null }))[0]; if (!d.needs) f.payments.push({ id: 'p' + f.id, term: d.term, part: 0, seq: 0, amount: d.amount, on: ymd(new Date(f.paid_at)) }); });
   list.filter(f => ['Fatima Model', 'Bongi Sample'].includes(f.parent_name)).forEach(f => duesOf(f).filter(d => !d.needs && d.left > 0 && d.date <= today()).forEach(d => f.payments.push({ id: 'p' + f.id + d.term + d.part, term: d.term, part: d.part, seq: 0, amount: d.left, on: d.date })));   // these two are never behind
+  const from = n => list.find(f => f.parent_name === n), day = n => addDays(today(), -n);
+  localStorage.setItem(BKEY, JSON.stringify({ status: { tried_at: ago(0), ok_at: ago(0), problem: null }, deps: [
+    { on: day(1), amount: 900, text: 'E FICTIEF ' + from('Elize Fictief').ref },
+    { on: from('Bongi Sample').payments[0].on, amount: 900, text: 'CREDIT TRANSFER ' + from('Bongi Sample').ref },
+    { on: day(2), amount: 1340, text: 'DUMMY GYMNASTICS' },
+    { on: day(2), amount: 850, text: 'TOETS' },
+    { on: day(3), amount: 500, text: 'TRANSFER FROM LISA' }].map((d, i) => Object.assign({ id: 'd' + i, state: 'new' }, d)) }));
   localStorage.setItem(FKEY, JSON.stringify(list));
 
   // Four weeks of past classes. Naledi missed her last two; Ella missed two; Amira missed one.
@@ -677,6 +758,7 @@ function home() {
     stat('reg/call', '--st-call', 'Needs a call', 'New sign-ups and Pending families', count('call')) +
     stat('reg/register', '--st-register', 'Waiting for registration', 'Approved, form not in yet', count('register')) +
     stat('reg/pay', '--st-pay', 'Waiting for payment', 'Approved and registered', count('pay')) +
+    (store.bank().status.tried_at ? stat('pay', '--st-pay', 'Deposits to confirm', 'New money in the club account', openDeps().length) : '') +
     stat('pay', '--st-pay', 'Late payments', 'More than ' + LATE_AFTER + ' days past the due date', all.filter(f => ['pay', 'paid'].includes(stage(f)) && standing(f, today()).state === 'late').length) +
     stat('members', '--st-missed', 'Missing classes', 'Missed 2 or more in a row', toFollow) +
     '<div id="push"></div>';
@@ -869,7 +951,7 @@ function pay() {
   const now = today(), term = TERMS.find(t => t.end >= now);
   header('Payments', term ? term.name + ', 2027' : '');
   const fams = store.all().filter(f => ['pay', 'paid'].includes(stage(f))).map(f => ({ f, x: standing(f, now) })).sort((a, b) => (a.x.next && b.x.next ? a.x.next.date.localeCompare(b.x.next.date) : 0) || a.f.parent_name.localeCompare(b.f.parent_name));
-  if (!fams.length) { $('#view').innerHTML = '<div class="empty">Families show up here once they are approved and registered.</div>'; return; }
+  if (!fams.length) { $('#view').innerHTML = bankBox() + '<div class="empty">Families show up here once they are approved and registered.</div>'; return; }
   const m = monthTotals(fams.map(y => y.f), now), month = new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'Africa/Johannesburg' }).format(dateOf(now));
   const toFill = fams.filter(y => y.x.state === 'amount').length;
   const row = ({ f, x }) => {
@@ -882,8 +964,8 @@ function pay() {
   };
   const group = (title, state, flag) => { const l = fams.filter(y => y.x.state === state); return l.length ? '<div class="group-title' + (flag ? ' flag' : '') + '">' + title + '</div>' + l.map(row).join('') : ''; };
   $('#view').innerHTML = '<div class="hero sum"><small>Still to come in, up to the end of ' + month + '</small><b>' + R(m.due) + '</b><span>' + (m.late ? R(m.late) + ' of it is late' : m.due ? 'Nothing is late' : 'Everyone is up to date') + '</span><span>' + R(m.came) + ' received in ' + month + '</span>' + (toFill ? '<span>Not counted: ' + toFill + (toFill === 1 ? ' family' : ' families') + ' to work out</span>' : '') + '</div>' +
-    group('Late', 'late', true) + group('Work out the amount', 'amount') + group('Due now', 'due') + group('Up to date', 'ok') +
-    '<p class="lead" style="font-size:.85rem;margin-top:22px">Late means more than ' + LATE_AFTER + ' days past the due date. Check the club account before you tap Paid.</p>';
+    bankBox() + group('Late', 'late', true) + group('Work out the amount', 'amount') + group('Due now', 'due') + group('Up to date', 'ok') +
+    '<p class="lead" style="font-size:.85rem;margin-top:22px">Late means more than ' + LATE_AFTER + ' days past the due date. ' + (store.bank().status.tried_at ? 'Payments can take a little while to show here after they reach the bank.' : 'Check the club account before you tap Paid.') + '</p>';
 }
 
 /* The Payment part of a family's page: this term, anything still open from before, and the next one coming */
@@ -898,7 +980,7 @@ function paymentBox(f, s) {
     h += '<div class="term">' + t.name + '</div>' + parts.map(d => {
       if (d.needs) return '<div class="part"><span class="main"><b>Work out the amount</b><small>' + esc(needsWhy(f, d)) + '</small>' + (d.payments.length ? '<small>Paid so far: ' + R(d.payments.reduce((t, p) => t + Number(p.amount), 0)) + '</small>' : '') + '</span><button type="button" class="btn small dark" data-fees="' + t.key + '">Fill in</button></div>';
       const late = isLate(d, now);
-      const got = d.payments.map(p => '<small>Paid ' + R(Number(p.amount)) + ' on ' + esc(longDay(p.on)) + ' · <button type="button" class="linkish" data-undo="' + payKey(f, d) + '|' + esc(p.id || '') + '">Undo</button></small>').join('');
+      const got = d.payments.map(p => '<small>Paid ' + R(Number(p.amount)) + ' on ' + esc(longDay(p.on)) + (p.dep ? ', from the bank' : '') + ' · <button type="button" class="linkish" data-undo="' + payKey(f, d) + '|' + esc(p.id || '') + '">Undo</button></small>').join('');
       return '<div class="part"><span class="main"><b>' + R(d.amount) + (d.of > 1 ? ' · ' + NTH[d.nth - 1] + ' of ' + d.of : '') + '</b>' + (d.regFee ? '<small>Includes the ' + R(d.regFee) + ' registration fee</small>' : '') + got +
         (d.left > 0 ? '<small' + (late ? ' class="late"' : '') + '>' + (d.paid ? R(d.left) + ' still open · ' : '') + (late ? 'Late, was due ' : 'Due ') + esc(longDay(d.date)) + '</small>' : '') + '</span>' +
         (d.left > 0 ? '<button type="button" class="btn small' + (x.next === d || (x.next.term === d.term && x.next.part === d.part) ? ' dark' : '') + '" data-pay="' + payKey(f, d) + '">Paid</button>' : '<span class="tick" style="background:var(--st-paid);border-color:var(--st-paid);color:#fff"><span style="display:contents">' + ICON.tick.replace('<svg', '<svg style="opacity:1"') + '</span></span>') + '</div>';
@@ -927,8 +1009,9 @@ document.addEventListener('click', e => {
   if (p || u) {
     const [id, term, part, pid] = (p || u).dataset[p ? 'pay' : 'undo'].split('|'), f = store.get(id), d = duesOf(f).find(y => y.term === term && y.part === Number(part)), line = (p || u).closest('.owes, .part');
     if (p) return openForm(line, '<h2>Payment from ' + esc(f.parent_name) + '</h2><p>' + esc(partName(d)) + '. Only once the money is in the club account.</p><label class="field">Amount in rand<input id="form-amount" inputmode="decimal" autocomplete="off" value="' + money(d.left) + '"></label><label class="field">Date it came in<input id="form-date" type="date" value="' + today() + '" max="' + today() + '"></label>' + formButtons('Save payment'), { kind: 'pay', f, d });
-    const paid = d.payments.find(y => (y.id || '') === pid), leaves = !!f.paid_at && d.joining && d.payments.length === 1;
-    return openForm(line, '<h2>Undo this payment?</h2><p>' + R(Number(paid.amount)) + ' from ' + esc(f.parent_name) + ' will show as not paid.' + (leaves ? ' It is their first payment, so they go back to Waiting for payment and leave Classes until it is paid.' : '') + '</p>' + formButtons('Undo payment'), { kind: 'undo', f, d, paid, leaves });
+    const paid = d.payments.find(y => (y.id || '') === pid), all = paid.dep ? f.payments.filter(y => together(y, paid)) : [paid], sum = all.reduce((t, y) => t + Number(y.amount), 0);
+    const start = duesOf(f).find(y => y.joining && !y.needs), leaves = !!f.paid_at && !!start && start.payments.length > 0 && start.payments.every(y => all.includes(y));
+    return openForm(line, '<h2>Undo this payment?</h2><p>' + R(sum) + ' from ' + esc(f.parent_name) + ' will show as not paid.' + (paid.dep ? ' The deposit goes back to From the bank, on the Payments page.' : '') + (leaves ? ' It is their first payment, so they go back to Waiting for payment and leave Classes until it is paid.' : '') + '</p>' + formButtons('Undo payment'), { kind: 'undo', f, d, paid, leaves, sum });
   }
   if (w) {
     const f = store.get($('#view').dataset.family), term = w.dataset.fees, own = (f.fees || {})[term], ds = duesOf(f).filter(y => y.term === term), each = feeEach(f), dates = ds[0].needs ? ds[0].dates : duesOf(Object.assign({}, f, { fees: {}, payments: [], paid_at: null })).filter(y => y.term === term).flatMap(y => y.needs ? y.dates : [y.date]);
@@ -948,7 +1031,7 @@ document.addEventListener('click', e => {
     store.pay(f, { id: crypto.randomUUID(), term: d.term, part: d.part, seq: seqs.length ? Math.max(...seqs) + 1 : 0, amount, on }, member, 'Paid ' + R(amount) + ' on ' + longDay(on) + ' (' + partName(d) + ')');
     again(); toast(member ? 'Paid. Now a member.' : amount < d.left ? 'Saved. ' + R(Math.round((d.left - amount) * 100) / 100) + ' still open.' : 'Payment saved');
   }
-  if (kind === 'undo') { store.undo(f, form.paid, form.leaves, 'Undid payment of ' + R(Number(form.paid.amount)) + ' (' + partName(form.d) + ')'); again(); toast('Payment undone'); }
+  if (kind === 'undo') { store.undo(f, form.paid, form.leaves, 'Undid payment of ' + R(form.sum) + ' (' + partName(form.d) + (form.paid.dep ? ', bank deposit' : '') + ')'); again(); toast('Payment undone'); }
   if (kind === 'fees') {
     const amounts = [...document.querySelectorAll('[data-amount]')].map(i => i.value.trim() === '' ? 0 : amountOf(i.value));
     if (amounts.some(isNaN)) return formError('Please use numbers only, for example 450.');
@@ -958,6 +1041,68 @@ document.addEventListener('click', e => {
   form = null;
 });
 
+/* ---------- Deposits from the bank: the app suggests, Lisa confirms ---------- */
+const covers = a => a.lines.map(l => partName(l.due) + (l.amount < l.due.left ? ', part of it' : '') + (a.lines.length > 1 ? ' (' + R(l.amount) + ')' : '')).join(' and ');
+const openDeps = () => suggestions(store.bank().deps, store.all());
+function bankBox() {
+  const b = store.bank(); if (!b.status.tried_at) return '';   // not connected yet
+  const rank = { ready: 0, already: 1, check: 2, wait: 3 }, list = openDeps().sort((x, y) => rank[x.kind] - rank[y.kind]), aside = b.deps.filter(d => d.state === 'aside');
+  const btn = (kind, text, dep, dark) => '<button type="button" class="btn small' + (dark ? ' dark' : '') + '" data-dep="' + kind + '|' + esc(dep.id) + '">' + text + '</button>';
+  let h = '<div class="group-title">From the bank</div>';
+  h += list.map(s => '<div class="dep"><b>' + R(s.dep.amount) + '</b><small>' + esc(longDay(s.dep.on)) + ' · ' + esc(s.dep.text || 'No description') + '</small><p>' +
+    (s.kind === 'ready' ? '<strong>' + esc(s.f.parent_name) + '</strong>: ' + esc(covers(s.a)) : s.kind === 'already' ? '<strong>' + esc(s.f.parent_name) + '</strong>: you marked this as paid on ' + esc(longDay(s.payment.on)) + '.' : (s.f ? '<strong>' + esc(s.f.parent_name) + '?</strong> ' : '') + esc(s.why)) + '</p>' +
+    (s.kind === 'wait' ? '' : '<div class="dep-do">' + (s.kind === 'ready' ? btn('ok', 'Confirm', s.dep, true) : s.kind === 'already' ? btn('link', 'Yes, the same', s.dep, true) : '') + btn('choose', s.kind === 'check' ? 'Choose family' : 'Not right', s.dep) + (s.kind === 'check' ? btn('aside', 'Not a fee', s.dep) : '') + '</div>') + '</div>').join('') ||
+    '<p class="lead" style="margin:0 0 8px">No new deposits.</p>';
+  const when = b.status.ok_at ? (ymd(new Date(b.status.ok_at)) === today() ? 'today ' : '') + f4.format(new Date(b.status.ok_at)).replace(/^.*, /, m => ymd(new Date(b.status.ok_at)) === today() ? '' : m) : 'not yet';
+  h += (b.status.problem ? '<p class="bank-problem">' + esc(b.status.problem) + ' New deposits may be missing here, so check the account yourself for now.</p>' : '') +
+    '<p class="lead" style="font-size:.85rem;margin:10px 0 0">Last checked: ' + esc(when) + ' · <button type="button" class="linkish" data-bank="check">Check now</button></p>' +
+    (aside.length ? '<details class="aside"><summary>Not fees (' + aside.length + ')</summary>' + aside.map(d => '<div class="part"><span class="main"><b>' + R(d.amount) + '</b><small>' + esc(longDay(d.on)) + ' · ' + esc(d.text) + '</small></span>' + btn('back', 'Put back', d) + '</div>').join('') + '</details>' : '');
+  return h;
+}
+function recordDep(f, dep, a) {
+  const member = becomesMember(f, a), lines = a.lines.map(l => ({ id: crypto.randomUUID(), term: l.term, part: l.part, seq: l.seq, amount: l.amount }));
+  store.useDep(f, dep, lines, member, 'Bank deposit of ' + R(dep.amount) + ' on ' + longDay(dep.on) + ': ' + covers(a));
+  return member;
+}
+/* What happens if this deposit goes to the chosen family: the text under the list, and whether it can be saved */
+function choice(dep, id) {
+  const f = id && store.get(id); if (!f) return { text: '' };
+  const a = allocate(f, dep.amount);
+  if (a.needs) return { text: 'Work out this family\'s amount first, on their page.' };
+  if (!a.lines.length) return { text: 'This family has nothing open this year.' };
+  if (a.rest) return { text: 'This is ' + R(a.rest) + ' more than everything they still owe this year. Please sort it out with the parent first.' };
+  return { f, a, text: 'Pays: ' + covers(a) + '.' };
+}
+document.addEventListener('change', e => { if (e.target.id === 'dep-family') $('#dep-text').textContent = choice(form.dep, e.target.value).text; });
+document.addEventListener('click', async e => {
+  const c = e.target.closest('[data-bank]'), t = e.target.closest('[data-dep]'), s = e.target.closest('[data-depform]');
+  if (c) {
+    if (TEST) return toast('Test mode: no bank here');
+    if (c.disabled) return; c.disabled = true; c.textContent = 'Checking…';
+    try {
+      const { data } = await sb.auth.getSession(), res = await fetch(SUPABASE_URL + '/functions/v1/bank', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + data.session.access_token }, body: '{}' });
+      const j = res.ok ? await res.json() : {}; await loadAll();
+      if (currentPage === 'pay') pay(); toast(!j.ok ? 'The bank could not be checked' : j.checked ? 'Bank checked' : 'Checked a moment ago');
+    } catch (err) { console.error(err); if (currentPage === 'pay') pay(); toast('Check your connection'); }
+    return;
+  }
+  if (t) {
+    const [kind, id] = t.dataset.dep.split('|'), dep = store.bank().deps.find(d => d.id === id), sug = openDeps().find(x => x.dep.id === id) || {};
+    if (kind === 'ok') { if (sug.kind !== 'ready') { pay(); return toast('This changed. Please look again.'); } const m = recordDep(sug.f, dep, sug.a); pay(); return toast(m ? 'Paid. Now a member.' : 'Payment saved'); }
+    if (kind === 'link') { if (sug.kind !== 'already') { pay(); return toast('This changed. Please look again.'); } store.linkDep(sug.f, dep, sug.payment); pay(); return toast('Matched to that payment'); }
+    if (kind === 'aside' || kind === 'back') { store.asideDep(dep, kind === 'aside'); pay(); return toast(kind === 'aside' ? 'Moved to Not fees' : 'Put back'); }
+    const fams = store.all().filter(f => ['pay', 'paid'].includes(stage(f))).sort((a, b) => a.parent_name.localeCompare(b.parent_name)), first = sug.f && fams.some(f => f.id === sug.f.id) ? sug.f.id : '';
+    return openForm(t.closest('.dep'), '<h2>Who is this from?</h2><p>' + R(dep.amount) + ' on ' + esc(longDay(dep.on)) + '</p><label class="field">Family<select id="dep-family"><option value="">Choose…</option>' + fams.map(f => '<option value="' + esc(f.id) + '"' + (f.id === first ? ' selected' : '') + '>' + esc(f.parent_name + ' (' + girlsLine(f) + ')') + '</option>').join('') + '</select></label><p id="dep-text">' + esc(choice(dep, first).text) + '</p>' +
+      '<div class="two"><button type="button" class="btn" data-form="cancel">Cancel</button><button type="button" class="btn dark" data-depform="ok">Save payment</button></div>' + (sug.kind === 'check' ? '' : '<button type="button" class="linkish" style="margin-top:14px" data-depform="aside">This is not a fee</button>'), { kind: 'dep', dep });
+  }
+  if (s && form) {
+    const dep = form.dep;
+    if (s.dataset.depform === 'aside') { store.asideDep(dep, true); form = null; pay(); return toast('Moved to Not fees'); }
+    const c2 = choice(dep, $('#dep-family').value);
+    if (!c2.a) { $('#dep-text').textContent = c2.text || 'Please choose a family.'; return; }
+    const m = recordDep(c2.f, dep, c2.a); form = null; pay(); toast(m ? 'Paid. Now a member.' : 'Payment saved');
+  }
+});
 const laterOf = (a, b) => new Date(a) > new Date(b) ? a : b;
 
 /* ================= Classes ================= */
@@ -1094,7 +1239,7 @@ $('#login-form').addEventListener('submit', async e => {
 });
 document.addEventListener('click', async e => {
   if (!e.target.closest('.avatar') || TEST) return;
-  if (confirm('Sign out of the club app?')) { signedIn = false; try { await dropPush(); } catch (err) {} await sb.auth.signOut(); CACHE = { fams: [], att: {} }; location.hash = 'home'; showLogin(); }
+  if (confirm('Sign out of the club app?')) { signedIn = false; try { await dropPush(); } catch (err) {} await sb.auth.signOut(); CACHE = { fams: [], att: {}, bank: { deps: [], status: {} } }; location.hash = 'home'; showLogin(); }
 });
 document.addEventListener('visibilitychange', async () => {   // fresh data when the app comes back to the front
   if (document.visibilityState !== 'visible' || TEST || !sb || !signedIn || Date.now() - loadedAt < 30000) return;
