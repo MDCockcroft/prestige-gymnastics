@@ -178,6 +178,15 @@
   .to { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); } .to input { width: 22px; height: 22px; accent-color: var(--ink); flex: none; } .to small { display: block; color: var(--soft); font-size: .88rem; }
   .msg-look { white-space: pre-wrap; background: #fff; border-radius: 10px; padding: 14px; margin: 0 0 12px; font-size: .95rem; overflow-wrap: anywhere; }
 
+  /* How full a class is */
+  .room { display: block; height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 8px 0 6px; max-width: 320px; }
+  .room i { display: block; height: 100%; border-radius: 99px; background: var(--st-class); }
+  .room.full i { background: var(--st-call); } .room.over i { background: var(--st-missed); }
+  .card .line.room-full { color: var(--st-call); font-weight: 500; } .card .line.room-over { color: var(--st-missed); font-weight: 500; }
+  #limits { margin-top: 22px; max-width: 520px; }
+  .rooms { margin-top: 14px; font-size: .95rem; color: var(--soft); } .rooms b { font-weight: 500; color: var(--ink); }
+  .rooms .over, .confirm p.over, .fee-note.over { color: var(--st-missed); }
+
   /* Attendance */
   .big { display: flex; align-items: baseline; gap: 8px; }
   .big b { font: 500 2.6rem/1 var(--font); letter-spacing: -.02em; }
@@ -375,7 +384,7 @@ const DAY = 86400000;
 
 /* ================= Data (test version: this browser only) =================
    The real version swaps these two stores for the club's database; the screens stay the same. */
-const BKEY = 'prestige-club-bank-v1', FKEY = 'prestige-club-test-v4', AKEY = 'prestige-club-attendance-v2';
+const BKEY = 'prestige-club-bank-v1', FKEY = 'prestige-club-test-v4', AKEY = 'prestige-club-attendance-v2', LKEY = 'prestige-club-limits-v1';
 let me = 'Lisa', myEmail = '';
 const TEST = /[?&]test\b/.test(location.search);
 const SUPABASE_URL = 'https://ueeprezzgbkgfycdkhno.supabase.co';
@@ -400,11 +409,13 @@ const testStore = {
   asideDep(dep, aside) { testDep(dep.id, aside ? 'aside' : 'new'); },
   att() { store.all(); try { return JSON.parse(localStorage.getItem(AKEY)) || {}; } catch (e) { return {}; } },
   saveAtt(key, rec) { const a = store.att(); a[key] = rec; localStorage.setItem(AKEY, JSON.stringify(a)); },
-  reset() { localStorage.removeItem(FKEY); localStorage.removeItem(BKEY); localStorage.removeItem(AKEY); },
+  limits() { return JSON.parse(localStorage.getItem(LKEY) || '{}'); },
+  async saveLimits(l) { localStorage.setItem(LKEY, JSON.stringify(l)); },
+  reset() { localStorage.removeItem(LKEY); localStorage.removeItem(FKEY); localStorage.removeItem(BKEY); localStorage.removeItem(AKEY); },
 };
 
 /* ---------- Real data, through the locked database ---------- */
-let sb = null, CACHE = { fams: [], att: {}, bank: { deps: [], status: {} } };
+let sb = null, CACHE = { fams: [], att: {}, limits: {}, bank: { deps: [], status: {} } };
 function fromDb(r) {
   const reg = (r.registrations || []).sort((a, b) => new Date(b.received_at) - new Date(a.received_at))[0];
   const p = (pre) => reg && reg[pre + '_first_name'] ? { first: reg[pre + '_first_name'], surname: reg[pre + '_surname'] || '', relationship: reg[pre + '_relationship'] || '', cell: reg[pre + '_cell'] || '', email: reg[pre + '_email'] || '' } : null;
@@ -432,15 +443,17 @@ function loadAll() {   // one load at a time: a second call waits for the one al
   return loading;
 }
 async function loadAllNow() {
-  const [f, a, b, c] = await Promise.all([
+  const [f, a, b, c, l] = await Promise.all([
     sb.from('families').select('*, waitlist_children(*), registrations(*), gymnasts(*), notes(*), payments(*), fee_changes(*)').order('created_at'),
     sb.from('class_sessions').select('*, attendance(*)'),
     sb.from('bank_deposits').select('*').in('state', ['new', 'aside']).order('paid_on', { ascending: false }).limit(300),
     sb.from('bank_status').select('*'),
+    sb.from('class_limits').select('class_group, places'),
   ]);
-  const bad = [f, a, b, c].find(x => x.error); if (bad) throw bad.error;
+  const bad = [f, a, b, c, l].find(x => x.error); if (bad) throw bad.error;
   CACHE.bank = { deps: b.data.map(d => ({ id: d.id, on: d.paid_on, amount: Number(d.amount), text: d.description, state: d.state })), status: c.data[0] || {} };
   CACHE.fams = f.data.map(fromDb);
+  CACHE.limits = Object.fromEntries(l.data.filter(x => x.places).map(x => [x.class_group, x.places]));
   CACHE.att = {};
   a.data.forEach(sx => { CACHE.att[sx.class_date + '|' + sx.class_group] = { present: sx.attendance.filter(x => x.present).map(x => x.gymnast_id), expected: sx.attendance.map(x => x.gymnast_id), saved_at: sx.saved_at, by: nameOf(sx.saved_by) }; });
 }
@@ -509,6 +522,12 @@ const dbStore = {
       const rows = (expected || rec.present).map(id => ({ session_id: sx.data.id, gymnast_id: id, present: rec.present.includes(id) }));
       if (rows.length) { const r = await sb.from('attendance').upsert(rows, { onConflict: 'session_id,gymnast_id' }); if (r.error) throw r.error; }
     })().catch(failed);
+  },
+  limits() { return CACHE.limits; },
+  async saveLimits(l) {   // waits for the database, so a limit is never shown that was not saved
+    const { error } = await sb.from('class_limits').upsert(GROUPS.map(g => ({ class_group: g.name, places: l[g.name] || null, changed_at: new Date().toISOString(), changed_by: myEmail })), { onConflict: 'class_group' });
+    if (error) throw error;
+    CACHE.limits = l;
   },
   reset() {},
 };
@@ -769,6 +788,29 @@ function membersFrom(list) {
   list.forEach(f => { if (stage(f) === 'paid') f.registration.gymnasts.forEach((g, i) => out.push(Object.assign({ gid: g.id || (f.id + '-' + i), fid: f.id, since: ymd(new Date(f.paid_at)) }, g))); });
   return out;
 }
+/* ================= How full the classes are =================
+   An approved family holds its places, paid or not: Lisa has already said yes to them. Tested by club-app/test-places.js. */
+const groupForAge = a => a >= 8 ? 'Ages 8 and up' : a >= 5 ? 'Ages 5 to 7' : a >= 3 ? 'Ages 3 to 4' : '';   // same as the registration form
+const girlsOf = f => f.registration ? f.registration.gymnasts.map(g => ({ group: g.class, days: g.days })) : f.children.map(c => ({ group: groupForAge(Number(c.child_age)), days: c.days }));
+const slotsOf = f => girlsOf(f).flatMap(g => Object.values(CLASS_DAYS).filter(d => g.group && g.days.includes(d)).map(d => d + '|' + g.group));
+function placesIn(list, limits) {
+  const out = {};
+  Object.values(CLASS_DAYS).forEach(d => GROUPS.forEach(g => { out[d + '|' + g.name] = { taken: 0, unpaid: 0, asking: 0, limit: limits[g.name] || 0 }; }));
+  list.forEach(f => { const st = stage(f); if (st === 'declined') return;
+    slotsOf(f).forEach(k => { const p = out[k]; if (!p) return;
+      if (st === 'call' || st === 'pending') p.asking++; else { p.taken++; if (st !== 'paid') p.unpaid++; } }); });
+  return out;
+}
+/* Approved girls whose age or days do not lead to a class, so they are in no count */
+const unplaced = list => list.filter(f => ['register', 'pay', 'paid'].includes(stage(f))).reduce((n, f) => n + girlsOf(f).filter(g => !GROUPS.some(x => x.name === g.group) || !Object.values(CLASS_DAYS).some(d => g.days.includes(d))).length, 0);
+const slotName = k => k.split('|').join(', ');
+const leftText = (taken, limit) => taken < limit ? (limit - taken) + (limit - taken === 1 ? ' place' : ' places') + ' left' : taken === limit ? 'full' : (taken - limit) + ' too many';
+/* The classes this family wants, with the other families' places: [{ k, others, mine, limit, over }] */
+function wants(f, list, limits) {
+  const p = placesIn(list.filter(x => x.id !== f.id), limits), mine = slotsOf(f);
+  return [...new Set(mine)].filter(k => p[k]).map(k => { const n = mine.filter(x => x === k).length; return { k, others: p[k].taken, mine: n, limit: p[k].limit, over: !!p[k].limit && p[k].taken + n > p[k].limit }; });
+}
+/* ================= end of How full the classes are ================= */
 const members = () => membersFrom(store.all());
 function expectedOn(m, d, group) { return m.class === group && m.days.includes(CLASS_DAYS[weekday(d)] || '#') && d >= m.since; }
 /* Was she expected at a class that has been saved? The list of that day decides, so a later change of class or days never rewrites the past. */
@@ -1003,6 +1045,9 @@ $('#search-btn').addEventListener('click', () => { searchOn = !searchOn; query =
 document.addEventListener('input', e => { if (e.target.id === 'search') { query = e.target.value.trim(); searchView(store.all()); } });
 
 /* ================= Family page ================= */
+/* Room in the classes this family wants, before Lisa says yes */
+const roomLines = f => { const w = wants(f, store.all(), store.limits()).filter(x => x.limit); return w.length ? '<div class="rooms"><b>Places now</b>' + w.map(x => '<div' + (x.over ? ' class="over"' : '') + '>' + esc(slotName(x.k)) + ': ' + leftText(x.others, x.limit) + (x.over && x.others < x.limit ? ', she needs ' + x.mine : '') + '</div>').join('') + '</div>' : ''; };
+const overText = w => w.filter(x => x.over).map(x => slotName(x.k) + ' would have ' + (x.others + x.mine) + ' girls. The limit is ' + x.limit + '.').join(' ');
 /* Phone: one column, in reading order. Laptop: who she is on the right, what to do on the left. Moves the parts, so nothing typed is lost. */
 function placeFamily() {
   const main = $('.fam-main'), side = $('.fam-side'); if (!main) return;
@@ -1037,7 +1082,7 @@ function family(id) {
   h += '</div><div data-part="girls"><div class="box"><h2>' + (r ? (r.gymnasts.length > 1 ? 'The girls' : 'The gymnast') : (f.children.length > 1 ? 'The girls' : 'Her daughter')) + '</h2>' +
     (r ? r.gymnasts.map(g => '<div class="girl"><b>' + esc(g.first + ' ' + g.surname) + '</b>, ' + age(g.birth_date) + '<div>' + esc(g.class) + ' · ' + esc(g.days) + '</div>' +
       (hasMed(g) ? '<div class="medical">Medical: ' + esc(g.medical) + '</div>' : '') + '</div>').join('')
-      : f.children.map(c => '<div class="girl"><b>Age ' + esc(c.child_age) + '</b><div>' + esc(c.days) + ' · ' + esc(c.level) + '</div></div>').join('')) + '</div></div><div data-part="more">';
+      : f.children.map(c => '<div class="girl"><b>Age ' + esc(c.child_age) + '</b><div>' + esc(c.days) + ' · ' + esc(c.level) + '</div></div>').join('')) + (['call', 'pending'].includes(s) ? roomLines(f) : '') + '</div></div><div data-part="more">';
 
   if (r) {
     const person = (p, label) => p ? '<h3>' + label + '</h3><dl><dt>Name</dt><dd>' + esc(p.first + ' ' + p.surname) + ' (' + esc(p.relationship) + ')</dd><dt>Cell</dt><dd><a href="tel:+' + intl(p.cell) + '">' + esc(p.cell) + '</a></dd>' +
@@ -1088,7 +1133,7 @@ function edit(id) {
   const box = ([k, label, kind]) => { const v = readAt(f, k), t = kind.replace('?', '');
     return '<label class="field' + (kind === 'long' ? ' whole' : '') + '">' + label + (kind === 'class' ? pick(k, GROUPS.map(x => x.name), v) : kind === 'days' ? pick(k, ['Mondays', 'Wednesdays', 'Mondays and Wednesdays'], v) : kind === 'plan' ? pick(k, PLANS, v) :
       kind === 'long' ? '<textarea data-k="' + k + '" placeholder="None">' + esc(v) + '</textarea>' :
-      '<input data-k="' + k + '" type="' + ({ cell: 'tel', email: 'email', date: 'date' }[t] || 'text') + '"' + (t === 'date' ? ' max="' + today() + '"' : '') + ' autocomplete="off"' + (t === 'email' ? ' autocapitalize="off"' : '') + ' value="' + esc(v) + '">') + '</label>' + (kind === 'days' || kind === 'plan' ? '<p class="fee-note" data-fee></p>' : ''); };
+      '<input data-k="' + k + '" type="' + ({ cell: 'tel', email: 'email', date: 'date' }[t] || 'text') + '"' + (t === 'date' ? ' max="' + today() + '"' : '') + ' autocomplete="off"' + (t === 'email' ? ' autocapitalize="off"' : '') + ' value="' + esc(v) + '">') + '</label>' + (kind === 'days' || kind === 'plan' ? '<p class="fee-note" data-fee></p>' : '') + (kind === 'days' ? '<p class="fee-note over" data-full></p>' : ''); };
   $('#view').innerHTML = '<p class="lead">' + (r ? 'The signed registration form stays as the parent sent it. Changes here are used from now on.' : 'She registers through her link, so only the contact details are here for now.') + '</p>' +
     editFields(f, tie).map(([title, boxes], i) => r && i >= r.gymnasts.length && title !== 'Who the club contacts' ? '<details class="box"><summary>' + esc(title) + '</summary><div class="in fields">' + boxes.map(box).join('') + '</div></details>' : '<div class="box"><h2>' + esc(title) + '</h2><div class="fields">' + boxes.map(box).join('') + '</div></div>').join('') +
     '<div class="edit-err hidden" id="edit-err" role="alert"></div><div class="two" style="margin-top:26px"><button type="button" class="btn" data-edit="cancel">Cancel</button><button type="button" class="btn dark" data-edit="save">Save changes</button></div>';
@@ -1122,7 +1167,10 @@ function editChanges(a, b, tie) {
 document.addEventListener('change', e => {
   if (!editing || !e.target.matches('select[data-k]')) return;
   const c = editing.f.registration ? feeChange(editing.old, edited(), today()) : { text: '' };
-  document.querySelectorAll('[data-fee]').forEach(p => { p.textContent = ''; });
+  document.querySelectorAll('[data-fee], [data-full]').forEach(p => { p.textContent = ''; });
+  const spot = e.target.closest('.box').querySelector('[data-full]');
+  if (spot && ['register', 'pay', 'paid'].includes(stage(editing.old))) { const had = slotsOf(editing.old), now = edited(), times = (l, k) => l.filter(x => x === k).length;   // only classes she is moving into
+    spot.textContent = overText(wants(now, store.all(), store.limits()).filter(x => x.mine > times(had, x.k))); }
   const near = e.target.closest('.box').querySelector('[data-fee]'); if (near) near.textContent = c.text.replace(/R(\d+)/g, (m, n) => R(Number(n)));
 });
 document.addEventListener('click', async e => {
@@ -1394,14 +1442,38 @@ function classes() {
   const days = [], past = [];
   for (let i = 0; days.length < 2 && i < 14; i++) { const d = addDays(firstDay(), i); if (CLASS_DAYS[weekday(d)]) days.push(d); }
   for (let i = 1; past.length < 4 && i < 30; i++) { const d = addDays(today(), -i); if (CLASS_DAYS[weekday(d)] && (TEST || d >= CLASSES_START)) past.push(d); }
+  const places = placesIn(store.all(), store.limits()), lost = unplaced(store.all()), anyLimit = GROUPS.some(g => store.limits()[g.name]);
+  const room = (d, gr) => {
+    const p = places[CLASS_DAYS[weekday(d)] + '|' + gr.name], tone = !p.limit ? '' : p.taken > p.limit ? ' over' : p.taken === p.limit ? ' full' : '';
+    const extra = [p.unpaid ? p.unpaid + ' unpaid' : '', p.asking ? p.asking + ' not approved yet' : ''].filter(Boolean).join(' · ');
+    return (p.limit ? '<span class="room' + tone + '"><i style="width:' + Math.min(100, p.taken / p.limit * 100) + '%"></i></span>' : '') +
+      '<span class="line' + (tone ? ' room-' + tone.trim() : '') + '">' + (p.limit ? p.taken + ' of ' + p.limit + ' places taken, ' + leftText(p.taken, p.limit) : p.taken + (p.taken === 1 ? ' place' : ' places') + ' taken') + '</span>' + (extra ? '<span class="line">' + extra + '</span>' : '');
+  };
   const block = (d, done) => '<div class="group-title">' + esc(dayLabel(d)) + '</div>' + GROUPS.map(gr => {
     const rec = att[d + '|' + gr.name], exp = ms.filter(m => inClass(m, rec, d, gr.name));
     const pill = rec ? rec.present.length + ' of ' + exp.length + ' here' : exp.length + (exp.length === 1 ? ' girl' : ' girls');
-    return '<button type="button" class="card" data-go="class/' + d + '/' + encodeURIComponent(gr.name) + '">' + thumb(gr.name.replace('Ages ', '').replace(' and up', '+').replace(' to ', '–'), rec ? 'paid' : 'class') + '<span class="main"><span class="meta" style="color:var(--st-' + (rec ? 'paid' : 'class') + ')">' + esc(rec ? 'Attendance taken' : gr.time.replace(' to ', ' – ')) + '</span><span class="name">' + esc(gr.name) + '</span><span class="line">' + esc(pill) + '</span></span></button>';
+    return '<button type="button" class="card" data-go="class/' + d + '/' + encodeURIComponent(gr.name) + '">' + thumb(gr.name.replace('Ages ', '').replace(' and up', '+').replace(' to ', '–'), rec ? 'paid' : 'class') + '<span class="main"><span class="meta" style="color:var(--st-' + (rec ? 'paid' : 'class') + ')">' + esc(rec ? 'Attendance taken' : gr.time.replace(' to ', ' – ')) + '</span><span class="name">' + esc(gr.name) + '</span>' + (done || rec ? '<span class="line">' + esc(pill) + '</span>' : '') + (done ? '' : room(d, gr)) + '</span></button>';
   }).join('');
-  $('#view').innerHTML = '<div class="duo">' + days.map(d => '<div>' + block(d) + '</div>').join('') + '</div>' + (past.length ? '<div class="group-title" style="margin-top:30px">Earlier</div>' : '') +
+  $('#view').innerHTML = '<div class="duo">' + days.map(d => '<div>' + block(d) + '</div>').join('') + '</div>' +
+    (lost ? '<p class="lead" style="margin-top:14px">Not counted: ' + lost + (lost === 1 ? ' approved girl' : ' approved girls') + ' with no class or day yet.</p>' : '') +
+    '<div id="limits"><button type="button" class="btn' + (anyLimit ? '' : ' dark') + '" data-limits="open">' + (anyLimit ? 'Change class limits' : 'Set class limits') + '</button></div>' + (past.length ? '<div class="group-title" style="margin-top:30px">Earlier</div>' : '') +
     past.map(d => '<details class="box"><summary>' + esc(f2.format(dateOf(d))) + '</summary><div class="in" style="padding-top:0">' + block(d, true).replace(/<div class="group-title">.*?<\/div>/, '') + '</div></details>').join('');
 }
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-limits]'); if (!b) return;
+  if (b.dataset.limits === 'cancel') return classes();
+  if (b.dataset.limits === 'open') {
+    $('#limits').innerHTML = '<div class="confirm form"><h2>Class limits</h2><p>The most girls in one class, the same on both days. Leave empty for no limit.</p>' +
+      GROUPS.map((g, i) => '<label class="field">' + esc(g.name) + '<input id="limit-' + i + '" type="text" inputmode="numeric" maxlength="2" autocomplete="off" value="' + (store.limits()[g.name] || '') + '"></label>').join('') +
+      '<div class="err hidden" id="limit-err" role="alert"></div><div class="two"><button type="button" class="btn" data-limits="cancel">Cancel</button><button type="button" class="btn dark" data-limits="save">Save limits</button></div></div>';
+    $('#limit-0').focus(); return;
+  }
+  const say = t => { $('#limit-err').textContent = t; $('#limit-err').classList.remove('hidden'); }, l = {};
+  for (let i = 0; i < GROUPS.length; i++) { const v = $('#limit-' + i).value.trim(); if (v && !/^[1-9]\d?$/.test(v)) return say(GROUPS[i].name + ': please use a whole number from 1 to 99.'); if (v) l[GROUPS[i].name] = Number(v); }
+  b.disabled = true; b.textContent = 'Saving…';
+  try { await store.saveLimits(l); toast('Limits saved'); if (currentPage === 'classes') classes(); }
+  catch (err) { console.error(err); if ($('#limit-err')) { say('Not saved. Check your connection and try again.'); b.disabled = false; b.textContent = 'Save limits'; } }
+});
 /* Who to list for a class: a saved past class keeps its own list; today and later follow the girls' class and days now */
 function inClass(m, rec, d, group) {
   const now = m.class === group && m.days.includes(CLASS_DAYS[weekday(d)] || '#') && (d >= m.since || d > today());
@@ -1474,7 +1546,8 @@ function closeSheet() { const c = $('#confirm'); if (c) c.innerHTML = ''; }
 function askOutcome(o) {
   const f = store.get($('#view').dataset.family); if (f.outcome === o) return;
   const name = esc(f.parent_name);
-  if (o === 'approved') sheet('<h2>Approve ' + name + '?</h2><p>They move to ' + (f.registration ? 'waiting for payment' : 'waiting for registration') + '.</p><div class="two"><button class="btn" data-sheet="cancel">Cancel</button><button class="btn dark" data-sheet="ok">Approve</button></div>');
+  const full = o === 'approved' ? overText(wants(f, store.all(), store.limits())) : '';
+  if (o === 'approved') sheet('<h2>' + (full ? 'No room for ' + name : 'Approve ' + name + '?') + '</h2>' + (full ? '<p class="over">' + esc(full) + '</p>' : '') + '<p>They move to ' + (f.registration ? 'waiting for payment' : 'waiting for registration') + '.</p><div class="two"><button class="btn" data-sheet="cancel">Cancel</button><button class="btn dark" data-sheet="ok">' + (full ? 'Approve anyway' : 'Approve') + '</button></div>');
   if (o === 'pending') sheet('<h2>Why pending?</h2><p>' + name + ' comes back to Needs a call in 7 days.</p><textarea id="why" placeholder="e.g. Wants to see a class first"></textarea><div class="err hidden" id="why-err">Please add a short reason.</div><div class="two"><button class="btn" data-sheet="cancel">Cancel</button><button class="btn dark" data-sheet="ok">Save</button></div>');
   if (o === 'declined') sheet('<h2>Decline ' + name + '?</h2><p>Nothing is sent to them. Tell them on the call.</p><textarea id="why" placeholder="Reason (optional)"></textarea><div class="two"><button class="btn" data-sheet="cancel">Cancel</button><button class="btn dark" data-sheet="ok">Decline</button></div>');
   pendingOutcome = o;
@@ -1532,7 +1605,7 @@ function closeMenu(focus) {
 async function logOut() {
   if (TEST) return toast('Test mode: no login here');
   signedIn = false; try { await dropPush(); } catch (err) {} await sb.auth.signOut();
-  CACHE = { fams: [], att: {}, bank: { deps: [], status: {} } }; location.hash = 'home'; showLogin();
+  CACHE = { fams: [], att: {}, limits: {}, bank: { deps: [], status: {} } }; location.hash = 'home'; showLogin();
 }
 document.addEventListener('click', e => {
   const a = e.target.closest('.avatar'), b = e.target.closest('[data-menu]'), open = !$('#menu').classList.contains('hidden');
@@ -1553,7 +1626,7 @@ window.addEventListener('hashchange', () => closeMenu());
 document.addEventListener('visibilitychange', async () => {   // fresh data when the app comes back to the front
   if (document.visibilityState !== 'visible' || TEST || !sb || !signedIn || Date.now() - loadedAt < 30000) return;
   const page = (location.hash.slice(1) || 'home').split('/')[0];
-  if (['family', 'class', 'edit', 'message'].includes(page)) return;   // never redraw under someone's fingers
+  if (['family', 'class', 'edit', 'message'].includes(page) || $('#limit-0')) return;   // never redraw under someone's fingers
   try { await loadAll(); render(); } catch (err) {}
 });
 start();
