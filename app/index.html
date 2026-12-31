@@ -1024,7 +1024,7 @@ function familyCard(f) {
   if (st === 'call') { if (f.outcome === 'pending') { line = 'Was pending: ' + f.pending_note; when = '7 days are up'; } else when = f.registration ? 'registered' : ago(f.received); }
   if (st === 'pending') { line = f.pending_note; when = 'back ' + f1.format(new Date(new Date(f.outcome_at).getTime() + PENDING_DAYS * DAY)); }
   if (st === 'register') when = f.register_reminder_at ? 'reminder sent ' + short(f.register_reminder_at) : 'approved ' + ago(f.outcome_at);
-  if (st === 'pay') { const x = standing(f, today()); when = x.state === 'amount' ? 'work out the amount' : f.payment_reminder_at ? 'needs a nudge' : f.payment_email_at ? 'email sent ' + short(f.payment_email_at) : x.next ? 'R' + money(x.next.left) : ''; }
+  if (st === 'pay') { const x = standing(f, today()); when = x.state === 'amount' ? 'work out the amount' : f.payment_reminder_at ? 'reminder email sent ' + short(f.payment_reminder_at) : f.payment_email_at ? 'email sent ' + short(f.payment_email_at) : x.next ? 'R' + money(x.next.left) : ''; }
   if (st === 'paid') when = 'paid ' + short(f.paid_at);
   if (st === 'declined') when = short(f.outcome_at);
   return '<button type="button" class="card" data-go="family/' + f.id + '">' + thumb(initials(f.parent_name), key) + '<span class="main"><span class="meta" style="color:var(--st-' + key + ')">' + esc(STAGE_NAME[key] + (when ? ' · ' + when : '')) + '</span>' +
@@ -1303,7 +1303,7 @@ function paymentBox(f, s) {
   const current = (TERMS.find(t => t.end >= now) || TERMS[TERMS.length - 1]).key, show = all.filter(d => d.term <= current || d.term === nextIsNew);
   let h = '<div class="box"><h2>Payments</h2>';
   if (s === 'pay') h += '<p class="lead" style="margin:-4px 0 6px">' + (joinedLate(f) ? 'Joined after 1 February, so no payment email goes out. Send the amount and the bank details yourself, with reference ' + esc(f.ref) + '.'
-    : f.payment_reminder_at ? 'Reminder emailed ' + esc(short(f.payment_reminder_at)) + '. Needs a nudge: give them a call.' : f.payment_email_at ? 'Payment email sent ' + esc(short(f.payment_email_at)) + '.' : 'Payment email not sent yet.') + '</p>';
+    : f.payment_reminder_at ? 'Reminder email sent ' + esc(short(f.payment_reminder_at)) + '. Give them a call.' : f.payment_email_at ? 'Payment email sent ' + esc(short(f.payment_email_at)) + '.' : 'Payment email not sent yet.') + '</p>';
   TERMS.filter(t => show.some(d => d.term === t.key)).forEach(t => {
     const parts = show.filter(d => d.term === t.key);
     h += '<div class="term">' + t.name + '</div>' + parts.map(d => {
